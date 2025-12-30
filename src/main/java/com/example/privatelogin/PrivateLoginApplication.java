@@ -1,10 +1,10 @@
 
 package com.example.privatelogin;
 
+import com.example.privatelogin.domain.AppUser;
 import com.example.privatelogin.domain.RoleEntity;
-import com.example.privatelogin.domain.UserEntity;
+import com.example.privatelogin.repository.AppUserRepository;
 import com.example.privatelogin.repository.RoleRepository;
-import com.example.privatelogin.repository.UserRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -22,7 +22,7 @@ public class PrivateLoginApplication {
     }
 
     @Bean
-    CommandLineRunner seedUsers(UserRepository users, RoleRepository roles, PasswordEncoder encoder) {
+    CommandLineRunner seedUsers(AppUserRepository users, RoleRepository roles, PasswordEncoder encoder) {
         return args -> {
             var roleUser = roles.findByName("ROLE_USER").orElseGet(() -> {
                 var r = new RoleEntity();
@@ -31,9 +31,12 @@ public class PrivateLoginApplication {
             });
 
             users.findByUsername("dev").orElseGet(() -> {
-                var u = new UserEntity();
+                var u = new AppUser();
                 u.setUsername("dev");
                 u.setPassword(encoder.encode("123"));
+                u.setFirstName("Dev");
+                u.setLastName("User");
+                u.setEmail("dev@example.com");
                 u.setRoles(Set.of(roleUser));
                 return users.save(u);
             });
