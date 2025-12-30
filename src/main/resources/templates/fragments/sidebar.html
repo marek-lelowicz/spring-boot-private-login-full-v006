@@ -15,42 +15,83 @@
       <span>Logowanie</span>
     </a>
 
-    <!-- Administracja (toggle) -->
+    <!-- Administracja (toggle z chevronem, bez rotacji) -->
     <button class="nav-link d-flex justify-content-between align-items-center mt-3" type="button"
             data-bs-toggle="collapse" data-bs-target="#adminMenu" aria-expanded="false" aria-controls="adminMenu"
             id="adminMenuToggle">
       <span class="d-flex align-items-center gap-2"><i class="bi bi-gear"></i> Administracja</span>
-      <i class="bi bi-chevron-right chevron" data-chevron-for="adminMenu"></i>
+      <i class="bi bi-chevron-right chevron" data-chevron-for="adminMenu" data-rotate="false"></i>
     </button>
     <div class="collapse" id="adminMenu">
       <div class="submenu nav flex-column">
-        <a class="nav-link" href="#" data-path="/admin/session" title="Sesja">
+        <!-- Konta (z podmenu: Lista, Audyt, Raport) -->
+        <button class="nav-link d-flex justify-content-between align-items-center" type="button"
+                data-bs-toggle="collapse" data-bs-target="#accountsMenu" aria-expanded="false" aria-controls="accountsMenu"
+                id="accountsMenuToggle">
+          <span class="d-flex align-items-center gap-2"><i class="bi bi-people"></i> Konta</span>
+          <i class="bi bi-chevron-right chevron" data-chevron-for="accountsMenu" data-rotate="true"></i>
+        </button>
+        <div class="collapse" id="accountsMenu">
+          <div class="submenu nav flex-column">
+            <a class="nav-link" href="/admin/accounts/list" data-path="/admin/accounts/list" title="Lista">
+              <i class="bi bi-list-ul"></i>
+              <span>Lista</span>
+            </a>
+            <a class="nav-link" href="/admin/accounts/audit" data-path="/admin/accounts/audit" title="Audyt">
+              <i class="bi bi-clipboard-data"></i>
+              <span>Audyt</span>
+            </a>
+            <a class="nav-link" href="/admin/accounts/report" data-path="/admin/accounts/report" title="Raport">
+              <i class="bi bi-file-earmark-text"></i>
+              <span>Raport</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Role (z podmenu: Lista, Audyt) -->
+        <button class="nav-link d-flex justify-content-between align-items-center" type="button"
+                data-bs-toggle="collapse" data-bs-target="#rolesMenu" aria-expanded="false" aria-controls="rolesMenu"
+                id="rolesMenuToggle">
+          <span class="d-flex align-items-center gap-2"><i class="bi bi-shield"></i> Role</span>
+          <i class="bi bi-chevron-right chevron" data-chevron-for="rolesMenu" data-rotate="true"></i>
+        </button>
+        <div class="collapse" id="rolesMenu">
+          <div class="submenu nav flex-column">
+            <a class="nav-link" href="/admin/roles/list" data-path="/admin/roles/list" title="Lista">
+              <i class="bi bi-list-check"></i>
+              <span>Lista</span>
+            </a>
+            <a class="nav-link" href="/admin/roles/audit" data-path="/admin/roles/audit" title="Audyt">
+              <i class="bi bi-clipboard-check"></i>
+              <span>Audyt</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Sesja (prosta pozycja) -->
+        <a class="nav-link" href="/admin/session" data-path="/admin/session" title="Sesja">
           <i class="bi bi-activity"></i>
           <span>Sesja</span>
         </a>
-        <a class="nav-link" href="#" data-path="/admin/accounts" title="Konta">
-          <i class="bi bi-people"></i>
-          <span>Konta</span>
-        </a>
 
-        <!-- Audyt (toggle) -->
+        <!-- Audyt główny -->
         <button class="nav-link d-flex justify-content-between align-items-center" type="button"
                 data-bs-toggle="collapse" data-bs-target="#auditMenu" aria-expanded="false" aria-controls="auditMenu"
                 id="auditMenuToggle">
           <span class="d-flex align-items-center gap-2"><i class="bi bi-clipboard-check"></i> Audyt</span>
-          <i class="bi bi-chevron-right chevron" data-chevron-for="auditMenu"></i>
+          <i class="bi bi-chevron-right chevron" data-chevron-for="auditMenu" data-rotate="true"></i>
         </button>
         <div class="collapse" id="auditMenu">
           <div class="submenu nav flex-column">
-            <a class="nav-link" href="#" data-path="/admin/audit/login" title="Logowanie">
+            <a class="nav-link" href="/admin/audit/login" data-path="/admin/audit/login" title="Logowanie">
               <i class="bi bi-box-arrow-in-right"></i>
               <span>Logowanie</span>
             </a>
-            <a class="nav-link" href="#" data-path="/admin/audit/logout" title="Wylogowanie">
+            <a class="nav-link" href="/admin/audit/logout" data-path="/admin/audit/logout" title="Wylogowanie">
               <i class="bi bi-box-arrow-right"></i>
               <span>Wylogowanie</span>
             </a>
-            <a class="nav-link" href="#" data-path="/admin/audit/sessions" title="Sesje">
+            <a class="nav-link" href="/admin/audit/sessions" data-path="/admin/audit/sessions" title="Sesje">
               <i class="bi bi-graph-up"></i>
               <span>Sesje</span>
             </a>

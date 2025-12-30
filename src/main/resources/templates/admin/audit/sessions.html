@@ -1,0 +1,39 @@
+
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{fragments/layout}">
+<head>
+  <title>Administracja / Audyt / Sesje</title>
+</head>
+<body>
+<section layout:fragment="content">
+  <div class="container-fluid">
+    <h3 class="mb-3">Administracja / Audyt / Sesje</h3>
+    <div class="row g-3">
+      <div class="col-12 col-xl-8">
+        <div class="card">
+          <div class="card-body">
+            <p class="text-muted">Zestawienie sesji (placeholder).</p>
+            <dl class="row">
+              <dt class="col-sm-3">Użytkownik</dt>
+              <dd class="col-sm-9" th:text="${principal} != null ? ${principal.username} : 'anon'">anon</dd>
+              <dt class="col-sm-3">IP klienta</dt>
+              <dd class="col-sm-9" th:text="${clientIp}">0.0.0.0</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-xl-4">
+        <div class="card">
+          <div class="card-header bg-light">Akcje</div>
+          <div class="card-body">
+            <div class="d-flex flex-column gap-2">
+              <a href="#" class="btn btn-outline-primary btn-sm disabled">Placeholder</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</body>
+</html>

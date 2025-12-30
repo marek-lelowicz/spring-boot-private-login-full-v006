@@ -4,55 +4,55 @@
   <script>
     (function() {
       const body = document.body;
-      const btn = document.getElementById('sidebarToggle');
-      btn && btn.addEventListener('click', function(){ body.classList.toggle('sidebar-collapsed'); });
+      const toggleBtn = document.getElementById('sidebarToggle');
+      if (toggleBtn) toggleBtn.addEventListener('click', () => body.classList.toggle('sidebar-collapsed'));
 
-      // === Active highlight based on path ===
-      const currentPath = window.location.pathname.replace(/\/$/, '') || '/';
-      const links = document.querySelectorAll('.sidebar a.nav-link');
-      let anyActive = false;
-      links.forEach(a => {
-        const dataPath = a.getAttribute('data-path');
-        let hrefPath = a.getAttribute('href') || '';
-        if (hrefPath.startsWith('http')) {
-          try { hrefPath = new URL(hrefPath).pathname; } catch(e) { hrefPath = ''; }
-        }
-        const target = (dataPath || hrefPath || '').replace(/\/$/, '');
-        if (target && target !== '#' && (currentPath === target || (target !== '/' && currentPath.startsWith(target)))) {
-          a.classList.add('active'); anyActive = true;
-          // Expand parents if within collapses
-          const collapses = a.closest('.submenu');
-          if (collapses) {
-            const parentCollapse = a.closest('.collapse');
-            if (parentCollapse && !parentCollapse.classList.contains('show')) {
-              const bs = bootstrap.Collapse.getOrCreateInstance(parentCollapse, { toggle: false });
-              bs.show();
-            }
+      const norm = (p) => { p = (p||'/'); try{p=decodeURI(p);}catch(e){}; p=p.replace(/\/+$/,''); return p===''?'/':p; };
+      const currentPath = norm(window.location.pathname);
+      const isActiveTarget = (t) => { t = norm(t); if (t==='/') return currentPath==='/' ; return currentPath===t || currentPath.startsWith(t+'/'); };
+
+      // Highlight and expand parents (without forcing admin chevron rotation)
+      document.querySelectorAll('.sidebar a.nav-link').forEach(link => {
+        const target = link.getAttribute('data-path') || link.getAttribute('href') || '';
+        if (target && target !== '#' && isActiveTarget(target)) {
+          link.classList.add('active');
+          let parentCollapse = link.closest('.collapse');
+          while (parentCollapse) {
+            const id = parentCollapse.id;
+            const inst = bootstrap.Collapse.getOrCreateInstance(parentCollapse, { toggle: false });
+            inst.show();
+            const toggleBtn = document.querySelector(`[data-bs-target='#${id}']`);
+            if (toggleBtn) toggleBtn.classList.add('nav-toggle-active');
+            parentCollapse = parentCollapse.parentElement ? parentCollapse.parentElement.closest('.collapse') : null;
           }
         }
       });
 
-      // === Persist collapse state in localStorage ===
-      const persistKey = (id) => `collapse:${id}`;
+      // Persist collapse state
+      const key = (id) => `collapse:${id}`;
       document.querySelectorAll('.collapse[id]').forEach(col => {
         const id = col.id;
-        const saved = localStorage.getItem(persistKey(id));
+        const saved = localStorage.getItem(key(id));
         const inst = bootstrap.Collapse.getOrCreateInstance(col, { toggle: false });
         if (saved === '1') inst.show();
         if (saved === '0') inst.hide();
-
-        col.addEventListener('shown.bs.collapse', () => localStorage.setItem(persistKey(id), '1'));
-        col.addEventListener('hidden.bs.collapse', () => localStorage.setItem(persistKey(id), '0'));
+        col.addEventListener('shown.bs.collapse', () => localStorage.setItem(key(id), '1'));
+        col.addEventListener('hidden.bs.collapse', () => localStorage.setItem(key(id), '0'));
       });
 
-      // === Chevron rotation synced with collapse state ===
-      const syncChevron = (id, isOpen) => {
-        const chevron = document.querySelector(`.chevron[data-chevron-for="${id}"]`);
-        if (chevron) chevron.classList.toggle('rotate-90', !!isOpen);
+      // Chevron rotation: obey data-rotate flag
+      const syncChevron = (id, open) => {
+        const chev = document.querySelector(`.chevron[data-chevron-for="${id}"]`);
+        if (!chev) return;
+        const rot = chev.getAttribute('data-rotate'); // 'true' or 'false'
+        if (rot === 'false') return; // do not rotate main chevrons
+        chev.classList.toggle('rotate-90', !!open);
       };
       document.querySelectorAll('.collapse[id]').forEach(col => {
         const id = col.id;
+        // init
         syncChevron(id, col.classList.contains('show'));
+        // events
         col.addEventListener('shown.bs.collapse', () => syncChevron(id, true));
         col.addEventListener('hidden.bs.collapse', () => syncChevron(id, false));
       });

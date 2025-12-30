@@ -14,13 +14,19 @@
     .sidebar-collapsed .sidebar { transform: translateX(-100%); }
     .content { margin-top: 56px; margin-left: var(--sidebar-width); padding: 1rem; transition: margin-left .2s; }
     .sidebar-collapsed .content { margin-left: 0; }
-    .nav-link { display: flex; align-items: center; gap: .5rem; }
+
+    .nav-link { display: flex; align-items: center; gap: .5rem; color: #212529; }
     .nav-link .bi { font-size: 1.1rem; }
-    .nav-link.active { background-color: #e7f1ff; font-weight: 600; border-radius: .375rem; }
+    .nav-link.active, .nav-link.nav-toggle-active { background-color: #e7f1ff; font-weight: 600; border-radius: .375rem; }
+
     .brand-logo { display:flex; align-items:center; gap:.5rem; }
     .submenu { padding-left: .75rem; border-left: 2px solid #e9ecef; margin-left: .5rem; }
+
     .chevron { transition: transform .2s ease-in-out; }
     .rotate-90 { transform: rotate(90deg); }
+
+    .sidebar button.nav-link { background: none; border: 0; width: 100%; text-align: left; color: #212529; }
+    .sidebar button.nav-link:hover { background-color: #f1f5fb; border-radius: .375rem; }
   </style>
 </head>
 </html>

@@ -31,7 +31,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/css/**", "/js/**", "/images/**", "/webjars/**").permitAll()
                 .requestMatchers("/login", "/login/**", "/oauth2/**").access(loginIpAuthorizationManager)
-                .requestMatchers("/secure/**").authenticated()
+                .requestMatchers("/secure/**","/admin").authenticated()
                 .anyRequest().permitAll()
             )
             .formLogin(login -> login
