@@ -1,0 +1,20 @@
+
+<nav th:fragment="nav" class="navbar navbar-expand navbar-dark bg-primary fixed-top">
+  <div class="container-fluid">
+    <button id="sidebarToggle" class="btn btn-outline-light btn-sm me-2" type="button" title="Pokaż/Ukryj menu boczne">
+      <i class="bi bi-list"></i>
+    </button>
+    <a class="navbar-brand brand-logo" href="/">
+      <i class="bi bi-shield-lock"></i>
+      <span>PrivateLogin</span>
+    </a>
+    <div class="ms-auto d-flex align-items-center gap-2">
+      <a class="btn btn-outline-light btn-sm" href="/secure" title="Strefa chroniona">
+        <i class="bi bi-lock"></i> Secure
+      </a>
+      <a class="btn btn-outline-light btn-sm" href="/login" title="Logowanie">
+        <i class="bi bi-box-arrow-in-right"></i> Login
+      </a>
+    </div>
+  </div>
+</nav>

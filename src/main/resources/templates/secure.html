@@ -1,0 +1,21 @@
+
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{fragments/layout}">
+<head>
+  <title>Strefa chroniona</title>
+</head>
+<body>
+<section layout:fragment="content">
+  <div class="container-fluid">
+    <h3><i class="bi bi-lock-fill"></i> Strefa chroniona</h3>
+    <p>Ta strona wymaga zalogowania.</p>
+    <p><i class="bi bi-wifi"></i> Twoje IP: <strong th:text="${clientIp}"></strong></p>
+    <p><i class="bi bi-person-check"></i> Zalogowany jako: <strong th:text="${principal.username}"></strong></p>
+    <form th:action="@{/logout}" method="post">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+      <button class="btn btn-outline-danger" type="submit"><i class="bi bi-box-arrow-right"></i> Wyloguj</button>
+    </form>
+  </div>
+</section>
+</body>
+</html>

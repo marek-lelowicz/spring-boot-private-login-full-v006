@@ -1,0 +1,70 @@
+
+<aside th:fragment="sidebar" class="sidebar" id="sidebar">
+  <nav class="nav flex-column px-2">
+    <!-- Główne pozycje -->
+    <a class="nav-link" href="/" data-path="/">
+      <i class="bi bi-house"></i>
+      <span>Strona główna</span>
+    </a>
+    <a class="nav-link" href="/secure" data-path="/secure">
+      <i class="bi bi-shield-lock"></i>
+      <span>Strefa chroniona</span>
+    </a>
+    <a class="nav-link" href="/login" data-path="/login">
+      <i class="bi bi-box-arrow-in-right"></i>
+      <span>Logowanie</span>
+    </a>
+
+    <!-- Administracja (toggle) -->
+    <button class="nav-link d-flex justify-content-between align-items-center mt-3" type="button"
+            data-bs-toggle="collapse" data-bs-target="#adminMenu" aria-expanded="false" aria-controls="adminMenu"
+            id="adminMenuToggle">
+      <span class="d-flex align-items-center gap-2"><i class="bi bi-gear"></i> Administracja</span>
+      <i class="bi bi-chevron-right chevron" data-chevron-for="adminMenu"></i>
+    </button>
+    <div class="collapse" id="adminMenu">
+      <div class="submenu nav flex-column">
+        <a class="nav-link" href="#" data-path="/admin/session" title="Sesja">
+          <i class="bi bi-activity"></i>
+          <span>Sesja</span>
+        </a>
+        <a class="nav-link" href="#" data-path="/admin/accounts" title="Konta">
+          <i class="bi bi-people"></i>
+          <span>Konta</span>
+        </a>
+
+        <!-- Audyt (toggle) -->
+        <button class="nav-link d-flex justify-content-between align-items-center" type="button"
+                data-bs-toggle="collapse" data-bs-target="#auditMenu" aria-expanded="false" aria-controls="auditMenu"
+                id="auditMenuToggle">
+          <span class="d-flex align-items-center gap-2"><i class="bi bi-clipboard-check"></i> Audyt</span>
+          <i class="bi bi-chevron-right chevron" data-chevron-for="auditMenu"></i>
+        </button>
+        <div class="collapse" id="auditMenu">
+          <div class="submenu nav flex-column">
+            <a class="nav-link" href="#" data-path="/admin/audit/login" title="Logowanie">
+              <i class="bi bi-box-arrow-in-right"></i>
+              <span>Logowanie</span>
+            </a>
+            <a class="nav-link" href="#" data-path="/admin/audit/logout" title="Wylogowanie">
+              <i class="bi bi-box-arrow-right"></i>
+              <span>Wylogowanie</span>
+            </a>
+            <a class="nav-link" href="#" data-path="/admin/audit/sessions" title="Sesje">
+              <i class="bi bi-graph-up"></i>
+              <span>Sesje</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Wylogowanie -->
+    <form th:action="@{/logout}" method="post" class="mt-3">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+      <button class="btn btn-outline-secondary w-100" type="submit">
+        <i class="bi bi-box-arrow-right"></i> Wyloguj
+      </button>
+    </form>
+  </nav>
+</aside>
