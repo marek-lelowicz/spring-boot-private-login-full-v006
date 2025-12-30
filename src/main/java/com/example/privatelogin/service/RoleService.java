@@ -2,7 +2,10 @@
 package com.example.privatelogin.service;
 
 import com.example.privatelogin.domain.Role;
+import com.example.privatelogin.repository.AppUserRepository;
 import com.example.privatelogin.repository.RoleRepository;
+import com.example.privatelogin.web.NotFoundException;
+import com.example.privatelogin.web.ReferentialIntegrityException;
 import com.example.privatelogin.web.admin.roles.RoleForm;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -16,26 +19,28 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @Transactional
 public class RoleService {
-    private final RoleRepository roles;
+
+    private final RoleRepository roleRepository;
+    private final AppUserRepository userRepository;
 
     public Page<Role> findPage(int page, int size, String sort, String dir, String q, String activeParam) {
         String sortProp = (sort == null || sort.isBlank()) ? "name" : sort;
         Sort s = Sort.by(sortProp);
         s = (dir != null && dir.equalsIgnoreCase("desc")) ? s.descending() : s.ascending();
-        Pageable pageable = PageRequest.of(Math.max(page,0), Math.max(size,1), s);
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.max(size, 1), s);
         Boolean active = null;
         if (activeParam != null && !activeParam.isBlank() && !"all".equalsIgnoreCase(activeParam)) {
             active = Boolean.valueOf(activeParam);
         }
         boolean hasQ = (q != null && !q.isBlank());
         if (hasQ && active != null) {
-            return roles.findByNameContainingIgnoreCaseAndActive(q.trim(), active, pageable);
+            return roleRepository.findByNameContainingIgnoreCaseAndActive(q.trim(), active, pageable);
         } else if (hasQ) {
-            return roles.findByNameContainingIgnoreCase(q.trim(), pageable);
+            return roleRepository.findByNameContainingIgnoreCase(q.trim(), pageable);
         } else if (active != null) {
-            return roles.findByActive(active, pageable);
+            return roleRepository.findByActive(active, pageable);
         }
-        return roles.findAll(pageable);
+        return roleRepository.findAll(pageable);
     }
 
     public RoleForm toForm(Role r) {
@@ -59,11 +64,11 @@ public class RoleService {
     public Role create(RoleForm f) {
         assertUnique(f.getName(), null);
         Role r = fromForm(f);
-        return roles.save(r);
+        return roleRepository.save(r);
     }
 
     public Role update(Long id, RoleForm f) {
-        Role r = roles.findById(id).orElseThrow(() -> new IllegalArgumentException("Rola nie istnieje"));
+        Role r = roleRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Rola nie istnieje"));
         if (!r.getName().equals(f.getName())) {
             assertUnique(f.getName(), id);
         }
@@ -71,21 +76,42 @@ public class RoleService {
         r.setDisplayName(f.getDisplayName());
         r.setDescription(f.getDescription());
         r.setActive(f.isActive());
-        return roles.save(r);
+        return roleRepository.save(r);
     }
 
-    public Role findById(Long id) { return roles.findById(id).orElseThrow(() -> new IllegalArgumentException("Rola nie istnieje")); }
+    public Role findById(Long id) {
+        return roleRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Rola nie istnieje"));
+    }
 
-    public void delete(Long id) { roles.deleteById(id); }
+    public void delete(Long id) {
+        roleRepository.deleteById(id);
+    }
 
     private void assertUnique(String name, Long excludeId) {
         if (name == null) return;
-        boolean exists = roles.existsByName(name);
+        boolean exists = roleRepository.existsByName(name);
         if (!exists) return;
         if (excludeId == null) throw new IllegalArgumentException("Rola o podanej nazwie już istnieje");
-        Role existing = roles.findByName(name).orElse(null);
+        Role existing = roleRepository.findByName(name).orElse(null);
         if (existing != null && !existing.getId().equals(excludeId)) {
             throw new IllegalArgumentException("Rola o podanej nazwie już istnieje");
         }
     }
+
+    @Transactional
+    public void deleteRole(Long roleId) {
+        Role role = roleRepository.findById(roleId)
+                .orElseThrow(() -> new NotFoundException("Rola nie istnieje (id=" + roleId + ")"));
+
+        long count = userRepository.countUsersByRoleId(roleId);
+        if (count > 0) {
+            // rzucamy kontrolowany wyjątek z informacją pod modal
+            throw new ReferentialIntegrityException(
+                    "Nie można usunąć roli, ponieważ jest przypisana do " + count + " użytkowników."
+            );
+        }
+
+        roleRepository.delete(role);
+    }
 }
+

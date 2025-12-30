@@ -3,11 +3,34 @@ package com.example.privatelogin.repository;
 
 import com.example.privatelogin.domain.AppUser;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 
 public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     Optional<AppUser> findByUsername(String username);
+
     boolean existsByUsername(String username);
+
     boolean existsByEmail(String email);
+
+
+    @Query(value = """
+            select count(u.id) from users u 
+                        join user_roles ur on u.id= ur.user_id  
+                        join roles r on r.id = ur.role_id
+                        where r.id = :roleId
+            """, nativeQuery = true)
+    long countUsersByRoleId(@Param("roleId") Long roleId);
+
+    // alternatywnie boolean:
+    @Query(value = """
+            select (count(u.id) > 0) from users u
+            join user_roles ur on u.id= ur.user_id  
+            join roles r on r.id = ur.role_id
+            where r.id = :roleId
+            """, nativeQuery = true)
+    boolean existsByRoleId(@Param("roleId") Long roleId);
+
 }

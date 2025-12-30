@@ -2,6 +2,7 @@
 package com.example.privatelogin.web.account;
 
 import com.example.privatelogin.service.AccountService;
+import com.example.privatelogin.web.shared.BreadcrumbsBuilder;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -23,6 +24,7 @@ public class AccountPasswordController {
     public String form(Model model) {
         model.addAttribute("pageTitle", "Zmiana hasła");
         model.addAttribute("passwordChangeRequest", new PasswordChangeRequest());
+        model.addAttribute("breadcrumbs", BreadcrumbsBuilder.accountPassword());
         return "account/password-change";
     }
 
@@ -32,6 +34,7 @@ public class AccountPasswordController {
                          Model model) {
         accountService.changePassword(principal.getUsername(), req.getCurrentPassword(), req.getNewPassword());
         model.addAttribute("successMessage", "Hasło zostało zaktualizowane.");
+        model.addAttribute("breadcrumbs", BreadcrumbsBuilder.accountPassword());
         return "account/password-change";
     }
 }

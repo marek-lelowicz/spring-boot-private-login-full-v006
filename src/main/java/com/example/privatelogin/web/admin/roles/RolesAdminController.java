@@ -3,13 +3,18 @@ package com.example.privatelogin.web.admin.roles;
 
 import com.example.privatelogin.domain.Role;
 import com.example.privatelogin.service.RoleService;
+import com.example.privatelogin.web.NotFoundException;
+import com.example.privatelogin.web.ReferentialIntegrityException;
+import com.example.privatelogin.web.shared.BreadcrumbsBuilder;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/admin/roles")
@@ -18,7 +23,7 @@ public class RolesAdminController {
 
     private final RoleService roleService;
 
-    @GetMapping({"list",""})
+    @GetMapping(value = {"", "/list"})
     public String list(@RequestParam(defaultValue = "0") int page,
                        @RequestParam(defaultValue = "10") int size,
                        @RequestParam(required = false) String sort,
@@ -40,20 +45,17 @@ public class RolesAdminController {
         model.addAttribute("dir", dir);
         model.addAttribute("q", q);
         model.addAttribute("active", (active == null || active.isBlank()) ? "all" : active);
-        model.addAttribute("bc1", "Administracja");
-        model.addAttribute("bc2", "Role");
-        model.addAttribute("bc3", "Lista");
+        model.addAttribute("breadcrumbs", BreadcrumbsBuilder.adminRolesList());
+        System.out.println(BreadcrumbsBuilder.adminRolesList());
         return "admin/roles/list";
     }
 
     @GetMapping("/new")
     public String createForm(Model model) {
         model.addAttribute("pageTitle", "Administracja / Role / Nowa rola");
-        model.addAttribute("form", new RoleForm("","","",true));
+        model.addAttribute("form", new RoleForm());
         model.addAttribute("mode", "create");
-        model.addAttribute("bc1", "Administracja");
-        model.addAttribute("bc2", "Role");
-        model.addAttribute("bc3", "Nowa rola");
+        model.addAttribute("breadcrumbs", BreadcrumbsBuilder.adminRolesCreate());
         return "admin/roles/form";
     }
 
@@ -64,9 +66,7 @@ public class RolesAdminController {
         if (binding.hasErrors()) {
             model.addAttribute("pageTitle", "Administracja / Role / Nowa rola");
             model.addAttribute("mode", "create");
-            model.addAttribute("bc1", "Administracja");
-            model.addAttribute("bc2", "Role");
-            model.addAttribute("bc3", "Nowa rola");
+            model.addAttribute("breadcrumbs", BreadcrumbsBuilder.adminRolesCreate());
             return "admin/roles/form";
         }
         try {
@@ -75,9 +75,7 @@ public class RolesAdminController {
             binding.rejectValue("name", "unique", ex.getMessage());
             model.addAttribute("pageTitle", "Administracja / Role / Nowa rola");
             model.addAttribute("mode", "create");
-            model.addAttribute("bc1", "Administracja");
-            model.addAttribute("bc2", "Role");
-            model.addAttribute("bc3", "Nowa rola");
+            model.addAttribute("breadcrumbs", BreadcrumbsBuilder.adminRolesCreate());
             return "admin/roles/form";
         }
         return "redirect:/admin/roles";
@@ -90,9 +88,7 @@ public class RolesAdminController {
         model.addAttribute("form", roleService.toForm(r));
         model.addAttribute("roleId", id);
         model.addAttribute("mode", "edit");
-        model.addAttribute("bc1", "Administracja");
-        model.addAttribute("bc2", "Role");
-        model.addAttribute("bc3", "Edycja");
+        model.addAttribute("breadcrumbs", BreadcrumbsBuilder.adminRolesEdit(id));
         return "admin/roles/form";
     }
 
@@ -105,9 +101,7 @@ public class RolesAdminController {
             model.addAttribute("pageTitle", "Administracja / Role / Edycja");
             model.addAttribute("mode", "edit");
             model.addAttribute("roleId", id);
-            model.addAttribute("bc1", "Administracja");
-            model.addAttribute("bc2", "Role");
-            model.addAttribute("bc3", "Edycja");
+            model.addAttribute("breadcrumbs", BreadcrumbsBuilder.adminRolesEdit(id));
             return "admin/roles/form";
         }
         try {
@@ -117,17 +111,34 @@ public class RolesAdminController {
             model.addAttribute("pageTitle", "Administracja / Role / Edycja");
             model.addAttribute("mode", "edit");
             model.addAttribute("roleId", id);
-            model.addAttribute("bc1", "Administracja");
-            model.addAttribute("bc2", "Role");
-            model.addAttribute("bc3", "Edycja");
+            model.addAttribute("breadcrumbs", BreadcrumbsBuilder.adminRolesEdit(id));
             return "admin/roles/form";
         }
         return "redirect:/admin/roles";
     }
 
     @PostMapping("/{id}/delete")
+    public String delete(@PathVariable Long id, RedirectAttributes ra) {
+        try {
+            roleService.deleteRole(id);
+            ra.addFlashAttribute("toastSuccess", "Rola została usunięta.");
+        } catch (ReferentialIntegrityException e) {
+            ra.addFlashAttribute("modalTitle", "Usunięcie roli zablokowane");
+            ra.addFlashAttribute("modalMessage", e.getMessage());
+            ra.addFlashAttribute("modalVariant", "warning");
+        } catch (NotFoundException e) {
+            ra.addFlashAttribute("toastWarning", e.getMessage());
+        } catch (DataIntegrityViolationException e) {
+            ra.addFlashAttribute("modalTitle", "Usunięcie roli zablokowane");
+            ra.addFlashAttribute("modalMessage", "Nie można usunąć roli, ponieważ istnieją powiązani użytkownicy.");
+            ra.addFlashAttribute("modalVariant", "warning");
+        }
+        return "redirect:/admin/roles";
+    }
+
+    /*@PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id) {
         roleService.delete(id);
         return "redirect:/admin/roles";
-    }
+    }*/
 }

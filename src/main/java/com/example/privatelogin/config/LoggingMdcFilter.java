@@ -29,6 +29,7 @@ public class LoggingMdcFilter extends OncePerRequestFilter {
         } finally {
             ThreadContext.remove("sessionId");
             ThreadContext.remove("user");
+            ThreadContext.remove("ip");
         }
     }
 

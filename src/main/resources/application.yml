@@ -32,5 +32,5 @@ security:
       - ::1/128
       - fc00::/7
 
-spring.h2.console.enabled: true
-spring.h2.console.path: /h2-console
+#spring.h2.console.enabled: true
+#spring.h2.console.path: /h2-console

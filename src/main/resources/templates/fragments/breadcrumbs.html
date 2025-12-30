@@ -1,9 +1,38 @@
 
-<nav th:fragment="breadcrumbs(bc1, bc2, bc3)" aria-label="breadcrumb">
-  <ol class="breadcrumb">
-    <li class="breadcrumb-item"><a href="/">Strona główna</a></li>
-    <li class="breadcrumb-item" th:text="${bc1}">Administracja</li>
-    <li class="breadcrumb-item" th:text="${bc2}">Role</li>
-    <li class="breadcrumb-item active" aria-current="page" th:text="${bc3}">Lista</li>
-  </ol>
+<!-- src/main/resources/templates/fragments/breadcrumbs.html -->
+<nav th:fragment="breadcrumbs(breadcrumbs)" aria-label="breadcrumb">
+    <ol class="breadcrumb">
+
+        <!-- Zawsze pierwsza pozycja (strona główna) – jeśli masz ją w builderze,
+             można pominąć ten stały element i bazować tylko na liście. -->
+        <!-- Jeśli wolisz stały home, zostaw tę pozycję; jeśli masz home w liście,
+             usuń poniższy <li>. -->
+        <!--
+        <li class="breadcrumb-item">
+          <a href="/" class="text-decoration-none">
+            <i class="bi bi-house"></i>
+            <span class="ms-1">Strona główna</span>
+          </a>
+        </li>
+        -->
+
+        <!-- Iteracja po Crumb -->
+        <li th:each="c, stat : ${breadcrumbs.items}"
+            th:class="${stat.last} ? 'breadcrumb-item active' : 'breadcrumb-item'"
+            th:attr="aria-current=${stat.last} ? 'page'">
+            <!-- Jeżeli to nie jest ostatni okruszek i ma href → link -->
+            <a th:if="${!stat.last and c.href != null}"
+               th:href="${c.href}"
+            class="text-decoration-none">
+            <i th:class="${c.icon}"></i>
+            <span class="ms-1" th:text="${c.label}">Label</span>
+            </a>
+
+            <!-- Ostatni okruszek lub c.href == null → sam tekst (bez linku) -->
+            <span th:if="${stat.last or c.href == null}">
+        <i th:class="${c.icon}"></i>
+        <span class="ms-1" th:text="${c.label}">Label</span>
+      </span>
+        </li>
+    </ol>
 </nav>
