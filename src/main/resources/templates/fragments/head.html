@@ -10,9 +10,20 @@
   <style>
     :root { --sidebar-width: 260px; }
     body { overflow-x: hidden; }
-    .sidebar { position: fixed; top: 56px; left: 0; width: var(--sidebar-width); height: calc(100vh - 56px); background: #f8f9fa; border-right: 1px solid #dee2e6; padding-top: .5rem; transition: transform .2s ease-in-out; z-index: 1030; }
+
+    .app-init .sidebar, .app-init .content { visibility: hidden; }
+    .ui-ready .sidebar, .ui-ready .content { visibility: visible; }
+
+    .no-transitions *, .no-transitions *::before, .no-transitions *::after { transition: none !important; }
+
+    .sidebar { position: fixed; top: 56px; left: 0; width: var(--sidebar-width); height: calc(100vh - 56px);
+               background: #f8f9fa; border-right: 1px solid #dee2e6; padding-top: .5rem;
+               transition: transform .2s ease-in-out; z-index: 1030;
+               will-change: transform; backface-visibility: hidden; transform: translateZ(0); }
     .sidebar-collapsed .sidebar { transform: translateX(-100%); }
-    .content { margin-top: 56px; margin-left: var(--sidebar-width); padding: 1rem; transition: margin-left .2s; }
+
+    .content { margin-top: 56px; margin-left: var(--sidebar-width); padding: 1rem;
+               transition: margin-left .2s ease-in-out; will-change: margin-left; }
     .sidebar-collapsed .content { margin-left: 0; }
 
     .nav-link { display: flex; align-items: center; gap: .5rem; color: #212529; }
@@ -22,11 +33,10 @@
     .brand-logo { display:flex; align-items:center; gap:.5rem; }
     .submenu { padding-left: .75rem; border-left: 2px solid #e9ecef; margin-left: .5rem; }
 
+    .submenu, .sidebar { overflow-anchor: none; contain: layout paint; }
+
     .chevron { transition: transform .2s ease-in-out; }
     .rotate-90 { transform: rotate(90deg); }
-
-    .sidebar button.nav-link { background: none; border: 0; width: 100%; text-align: left; color: #212529; }
-    .sidebar button.nav-link:hover { background-color: #f1f5fb; border-radius: .375rem; }
   </style>
 </head>
 </html>

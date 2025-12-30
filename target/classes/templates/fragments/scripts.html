@@ -3,59 +3,88 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
     (function() {
+      // Initialization: hide UI, disable transitions to avoid flicker
+      document.body.classList.add('app-init', 'no-transitions');
+
       const body = document.body;
-      const toggleBtn = document.getElementById('sidebarToggle');
-      if (toggleBtn) toggleBtn.addEventListener('click', () => body.classList.toggle('sidebar-collapsed'));
+      const sidebarToggle = document.getElementById('sidebarToggle');
+      if (sidebarToggle) sidebarToggle.addEventListener('click', () => body.classList.toggle('sidebar-collapsed'), { passive: true });
 
       const norm = (p) => { p = (p||'/'); try{p=decodeURI(p);}catch(e){}; p=p.replace(/\/+$/,''); return p===''?'/':p; };
       const currentPath = norm(window.location.pathname);
-      const isActiveTarget = (t) => { t = norm(t); if (t==='/') return currentPath==='/' ; return currentPath===t || currentPath.startsWith(t+'/'); };
+      const matches = (t) => { t = norm(t); if (t==='/') return currentPath==='/' ; return currentPath===t || currentPath.startsWith(t+'/'); };
 
-      // Highlight and expand parents (without forcing admin chevron rotation)
-      document.querySelectorAll('.sidebar a.nav-link').forEach(link => {
-        const target = link.getAttribute('data-path') || link.getAttribute('href') || '';
-        if (target && target !== '#' && isActiveTarget(target)) {
-          link.classList.add('active');
-          let parentCollapse = link.closest('.collapse');
+      const key = (id) => `collapse:${id}`;
+
+      const initUI = () => {
+        // --- Find best matching link (longest target) to avoid multiple expansions ---
+        const allLinks = Array.from(document.querySelectorAll('.sidebar a.nav-link'));
+        let best = null;
+        allLinks.forEach(a => {
+          const t = a.getAttribute('data-path') || a.getAttribute('href') || '';
+          if (t && t !== '#' && matches(t)) {
+            if (!best || (norm(t).length > norm(best.target).length)) {
+              best = { el: a, target: t };
+            }
+          }
+        });
+
+        // --- Compute ancestor collapses to force open ---
+        const forceOpenIds = new Set();
+        if (best) {
+          best.el.classList.add('active');
+          let parentCollapse = best.el.closest('.collapse');
           while (parentCollapse) {
-            const id = parentCollapse.id;
-            const inst = bootstrap.Collapse.getOrCreateInstance(parentCollapse, { toggle: false });
-            inst.show();
-            const toggleBtn = document.querySelector(`[data-bs-target='#${id}']`);
-            if (toggleBtn) toggleBtn.classList.add('nav-toggle-active');
+            forceOpenIds.add(parentCollapse.id);
             parentCollapse = parentCollapse.parentElement ? parentCollapse.parentElement.closest('.collapse') : null;
           }
         }
-      });
 
-      // Persist collapse state
-      const key = (id) => `collapse:${id}`;
-      document.querySelectorAll('.collapse[id]').forEach(col => {
-        const id = col.id;
-        const saved = localStorage.getItem(key(id));
-        const inst = bootstrap.Collapse.getOrCreateInstance(col, { toggle: false });
-        if (saved === '1') inst.show();
-        if (saved === '0') inst.hide();
-        col.addEventListener('shown.bs.collapse', () => localStorage.setItem(key(id), '1'));
-        col.addEventListener('hidden.bs.collapse', () => localStorage.setItem(key(id), '0'));
-      });
+        // --- Apply collapse states ---
+        document.querySelectorAll('.collapse[id]').forEach(col => {
+          const id = col.id;
+          const inst = bootstrap.Collapse.getOrCreateInstance(col, { toggle: false });
+          if (forceOpenIds.has(id)) {
+            // Force open ancestors and mark toggles active; override any persisted '0'
+            inst.show();
+            localStorage.setItem(key(id), '1');
+            const tgl = document.querySelector(`[data-bs-target='#${id}']`);
+            if (tgl) tgl.classList.add('nav-toggle-active');
+          } else {
+            const saved = localStorage.getItem(key(id));
+            if (saved === '1') inst.show();
+            if (saved === '0') inst.hide();
+          }
+        });
 
-      // Chevron rotation: obey data-rotate flag
-      const syncChevron = (id, open) => {
-        const chev = document.querySelector(`.chevron[data-chevron-for="${id}"]`);
-        if (!chev) return;
-        const rot = chev.getAttribute('data-rotate'); // 'true' or 'false'
-        if (rot === 'false') return; // do not rotate main chevrons
-        chev.classList.toggle('rotate-90', !!open);
+        // --- Chevron rotation (respect data-rotate flag) ---
+        const syncChevron = (id, open) => {
+          const chev = document.querySelector(`.chevron[data-chevron-for="${id}"]`);
+          if (!chev) return;
+          const rot = chev.getAttribute('data-rotate');
+          if (rot === 'false') return;
+          chev.classList.toggle('rotate-90', !!open);
+        };
+        document.querySelectorAll('.collapse[id]').forEach(col => {
+          const id = col.id;
+          syncChevron(id, col.classList.contains('show'));
+          col.addEventListener('shown.bs.collapse', () => syncChevron(id, true));
+          col.addEventListener('hidden.bs.collapse', () => syncChevron(id, false));
+        });
+
+        // Reveal UI and re-enable transitions in next frame
+        requestAnimationFrame(() => {
+          body.classList.remove('app-init');
+          body.classList.add('ui-ready');
+          body.classList.remove('no-transitions');
+        });
       };
-      document.querySelectorAll('.collapse[id]').forEach(col => {
-        const id = col.id;
-        // init
-        syncChevron(id, col.classList.contains('show'));
-        // events
-        col.addEventListener('shown.bs.collapse', () => syncChevron(id, true));
-        col.addEventListener('hidden.bs.collapse', () => syncChevron(id, false));
-      });
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initUI, { once: true });
+      } else {
+        initUI();
+      }
     })();
   </script>
 </div>
