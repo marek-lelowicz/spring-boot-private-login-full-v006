@@ -10,11 +10,18 @@ import lombok.*;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class RoleEntity {
+@Builder
+public class Role {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(unique = true, nullable = false)
-    private String name; // ROLE_USER, ROLE_ADMIN
+    private String name; // e.g. ROLE_ADM, ROLE_HOST, ...
+
+    @Column(name = "display_name")
+    private String displayName;
+
+    @Column(name = "description", length = 2048)
+    private String description;
 }

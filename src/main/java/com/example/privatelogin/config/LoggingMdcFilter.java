@@ -23,11 +23,18 @@ public class LoggingMdcFilter extends OncePerRequestFilter {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         String user = (auth != null && auth.getName() != null) ? auth.getName() : "anon";
         ThreadContext.put("user", user);
+        ThreadContext.put("ip", resolveClientIp(request));
         try {
             filterChain.doFilter(request, response);
         } finally {
             ThreadContext.remove("sessionId");
             ThreadContext.remove("user");
         }
+    }
+
+    private String resolveClientIp(HttpServletRequest req) {
+        String xff = req.getHeader("X-Forwarded-For");
+        if (xff != null && !xff.isBlank()) return xff.split(",")[0].trim();
+        return req.getRemoteAddr();
     }
 }

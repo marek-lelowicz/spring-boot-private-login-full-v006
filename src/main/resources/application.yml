@@ -15,12 +15,12 @@ spring:
 #        format_sql: true
 
 
-logging:
-  level:
-    org.springframework.security: INFO
-    org.hibernate.SQL: DEBUG
-    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
-    com.example.privatelogin: DEBUG
+#logging:
+#  level:
+#    org.springframework.security: INFO
+#    org.hibernate.SQL: DEBUG
+#    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+#    com.example.privatelogin: DEBUG
 
 security:
   login:

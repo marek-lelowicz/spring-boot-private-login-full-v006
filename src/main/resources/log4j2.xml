@@ -1,21 +1,36 @@
-
 <?xml version="1.0" encoding="UTF-8"?>
-<Configuration status="WARN">
-  <Appenders>
-    <RollingFile name="SecurityFile" fileName="logs/security.log" filePattern="logs/security-%d{yyyy-MM-dd}-%i.log.gz">
-      <PatternLayout pattern="%d{yyyy-MM-dd HH:mm:ss} %-5p [%t] user=%X{user} session=%X{sessionId} %c - %m%n"/>
-      <Policies>
-        <TimeBasedTriggeringPolicy interval="1"/>
-        <SizeBasedTriggeringPolicy size="10 MB"/>
-      </Policies>
-    </RollingFile>
-  </Appenders>
-  <Loggers>
-    <Logger name="com.example.privatelogin.security" level="info" additivity="false">
-      <AppenderRef ref="SecurityFile"/>
-    </Logger>
-    <Root level="info">
-      <AppenderRef ref="SecurityFile"/>
-    </Root>
-  </Loggers>
+<Configuration status="WARN" monitorInterval="60">
+    <Properties>
+        <Property name="LOG_DIR">logs</Property>
+        <Property name="APP_NAME">accessibility-app</Property>
+        <Property name="PATTERN">%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%t] user=%X{user} sess=%X{session} req=%X{requestId} ip=%X{ip} %logger{36} - %msg%n</Property>
+    </Properties>
+    <Appenders>
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout pattern="${PATTERN}"/>
+        </Console>
+        <RollingFile name="RollingFile" fileName="${LOG_DIR}/${APP_NAME}.log" filePattern="${LOG_DIR}/archive/${APP_NAME}-%d{yyyy-MM-dd}-%i.log.gz">
+            <PatternLayout pattern="${PATTERN}"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="50 MB"/>
+            </Policies>
+            <DefaultRolloverStrategy max="30"/>
+        </RollingFile>
+        <Async name="AsyncConsole"><AppenderRef ref="Console"/></Async>
+        <Async name="AsyncFile"><AppenderRef ref="RollingFile"/></Async>
+    </Appenders>
+    <Loggers>
+        <Logger name="org.springframework" level="INFO"/>
+        <Logger name="org.hibernate.SQL" level="WARN" additivity="false"><AppenderRef ref="AsyncFile"/></Logger>
+        <Logger name="org.hibernate.type.descriptor.sql.BasicBinder" level="WARN" additivity="false"><AppenderRef ref="AsyncFile"/></Logger>
+        <Logger name="com.example.accessibility" level="INFO" additivity="false">
+            <AppenderRef ref="AsyncConsole"/>
+            <AppenderRef ref="AsyncFile"/>
+        </Logger>
+        <Root level="INFO">
+            <AppenderRef ref="AsyncConsole"/>
+            <AppenderRef ref="AsyncFile"/>
+        </Root>
+    </Loggers>
 </Configuration>
