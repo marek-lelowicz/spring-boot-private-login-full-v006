@@ -18,13 +18,22 @@ import org.springframework.transaction.annotation.Transactional;
 public class RoleService {
     private final RoleRepository roles;
 
-    public Page<Role> findPage(int page, int size, String sort, String dir, String q) {
+    public Page<Role> findPage(int page, int size, String sort, String dir, String q, String activeParam) {
         String sortProp = (sort == null || sort.isBlank()) ? "name" : sort;
         Sort s = Sort.by(sortProp);
         s = (dir != null && dir.equalsIgnoreCase("desc")) ? s.descending() : s.ascending();
         Pageable pageable = PageRequest.of(Math.max(page,0), Math.max(size,1), s);
-        if (q != null && !q.isBlank()) {
+        Boolean active = null;
+        if (activeParam != null && !activeParam.isBlank() && !"all".equalsIgnoreCase(activeParam)) {
+            active = Boolean.valueOf(activeParam);
+        }
+        boolean hasQ = (q != null && !q.isBlank());
+        if (hasQ && active != null) {
+            return roles.findByNameContainingIgnoreCaseAndActive(q.trim(), active, pageable);
+        } else if (hasQ) {
             return roles.findByNameContainingIgnoreCase(q.trim(), pageable);
+        } else if (active != null) {
+            return roles.findByActive(active, pageable);
         }
         return roles.findAll(pageable);
     }
@@ -34,6 +43,7 @@ public class RoleService {
         f.setName(r.getName());
         f.setDisplayName(r.getDisplayName());
         f.setDescription(r.getDescription());
+        f.setActive(r.isActive());
         return f;
     }
 
@@ -42,6 +52,7 @@ public class RoleService {
                 .name(f.getName())
                 .displayName(f.getDisplayName())
                 .description(f.getDescription())
+                .active(f.isActive())
                 .build();
     }
 
@@ -59,6 +70,7 @@ public class RoleService {
         r.setName(f.getName());
         r.setDisplayName(f.getDisplayName());
         r.setDescription(f.getDescription());
+        r.setActive(f.isActive());
         return roles.save(r);
     }
 

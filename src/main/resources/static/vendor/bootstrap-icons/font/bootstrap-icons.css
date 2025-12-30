@@ -1,0 +1,41 @@
+
+/* Local copy stub of Bootstrap Icons CSS (1.11.x compatible) */
+@font-face {
+  font-family: "bootstrap-icons";
+  src: url("bootstrap-icons.woff2") format("woff2"),
+       url("bootstrap-icons.woff") format("woff");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+.bi::before {
+  display: inline-block;
+  font-family: "bootstrap-icons" !important;
+  font-style: normal;
+  font-weight: normal !important;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Minimal glyphs mapping example (only few icons for demo). 
+   For full set, replace this file with official bootstrap-icons.css. */
+.bi-shield-lock::before { content: "47b"; }
+.bi-pencil::before { content: "4cb"; }
+.bi-trash::before { content: "5de"; }
+.bi-search::before { content: "52a"; }
+.bi-plus-lg::before { content: "4fe"; }
+.bi-tag::before { content: "5ad"; }
+.bi-type::before { content: "64f"; }
+.bi-card-text::before { content: "22f"; }
+.bi-toggle-on::before { content: "2a7"; }
+.bi-tools::before { content: "5d6"; }
+.bi-check-circle::before { content: "26b"; }
+.bi-dash-circle::before { content: "2c9"; }
+.bi-chevron-left::before { content: "284"; }
+.bi-chevron-right::before { content: "285"; }
+.bi-x-lg::before { content: "659"; }
+.bi-exclamation-triangle::before { content: "33a"; }

@@ -38,8 +38,10 @@ public class DevSeedUsers {
                     "Dostęp do funkcji merytorycznych bez możliwości edycji słowników, parametrów i zarządzania użytkownikami, kierowcami i pojazdami."});
             roleData.put("ROLE_OBSERVER", new String[]{"Obserwator",
                     "Tylko podgląd danych (bez edycji), brak dostępu do słowników."});
-            roleData.put("ROLE_PRIVILIGE_ADMIN", new String[]{"Administrator Uprawnień",
+            roleData.put("ROLE_PRIVILEGE_ADMIN", new String[]{"Administrator Uprawnień",
                     "Może nadawać i odbierać role, ale nie może zmieniać własnych uprawnień ani nadawać roli Administratora Technicznego."});
+            roleData.put("ROLE_VIP", new String[]{"VIP",
+                    "Może wszystko a nawet wiecej"});
 
             // --- 2) Utworzenie ról (jeśli brak) ---
             for (var e : roleData.entrySet()) {
@@ -51,6 +53,7 @@ public class DevSeedUsers {
                                 .name(name)
                                 .displayName(display)
                                 .description(desc)
+                                .active(!name.equals("ROLE_VIP"))
                                 .build()
                 ));
             }
@@ -62,8 +65,9 @@ public class DevSeedUsers {
             userData.put("host", new String[]{"Halina", "Host", "host@example.com", "ROLE_HOST"});
             userData.put("operator", new String[]{"Oskar", "Operator", "operator@example.com", "ROLE_OPERATOR"});
             userData.put("observer", new String[]{"Ola", "Observer", "observer@example.com", "ROLE_OBSERVER"});
-            userData.put("privadmin", new String[]{"Paweł", "PrivAdmin", "privadmin@example.com", "ROLE_PRIVILIGE_ADMIN"});
-            userData.put("dev", new String[]{"Marek", "Developer", "dev@example.com", "ROLE_PRIVILIGE_ADMIN"});
+            userData.put("privadmin", new String[]{"Paweł", "PrivAdmin", "privadmin@example.com", "ROLE_PRIVILEGE_ADMIN"});
+            userData.put("dev", new String[]{"Marek", "Developer", "dev@example.com", "ROLE_PRIVILEGE_ADMIN"});
+
 
             for (var e : userData.entrySet()) {
                 final String username = e.getKey();

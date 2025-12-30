@@ -18,17 +18,17 @@ public class RolesAdminController {
 
     private final RoleService roleService;
 
-    @GetMapping({"/list",""})
+    @GetMapping({"list",""})
     public String list(@RequestParam(defaultValue = "0") int page,
                        @RequestParam(defaultValue = "10") int size,
                        @RequestParam(required = false) String sort,
                        @RequestParam(required = false) String dir,
                        @RequestParam(required = false, name = "q") String q,
+                       @RequestParam(required = false, name = "active") String active,
                        Model model) {
-        Page<Role> pageObj = roleService.findPage(page, size, sort, dir, q);
+        Page<Role> pageObj = roleService.findPage(page, size, sort, dir, q, active);
         model.addAttribute("pageTitle", "Administracja / Role / Lista");
-        model.addAttribute("rolesPage", pageObj); // wciąż przekazujemy Page dla kompatybilności
-        // Dodatkowo prymitywy, aby widok nie zależał od typu (Page vs Pageable):
+        model.addAttribute("rolesPage", pageObj);
         model.addAttribute("pageNumber", pageObj.getNumber());
         model.addAttribute("pageSize", pageObj.getSize());
         model.addAttribute("totalPages", pageObj.getTotalPages());
@@ -39,7 +39,7 @@ public class RolesAdminController {
         model.addAttribute("sort", sort);
         model.addAttribute("dir", dir);
         model.addAttribute("q", q);
-        // Breadcrumbs
+        model.addAttribute("active", (active == null || active.isBlank()) ? "all" : active);
         model.addAttribute("bc1", "Administracja");
         model.addAttribute("bc2", "Role");
         model.addAttribute("bc3", "Lista");
@@ -49,7 +49,7 @@ public class RolesAdminController {
     @GetMapping("/new")
     public String createForm(Model model) {
         model.addAttribute("pageTitle", "Administracja / Role / Nowa rola");
-        model.addAttribute("form", new RoleForm());
+        model.addAttribute("form", new RoleForm("","","",true));
         model.addAttribute("mode", "create");
         model.addAttribute("bc1", "Administracja");
         model.addAttribute("bc2", "Role");
@@ -127,13 +127,7 @@ public class RolesAdminController {
 
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id) {
-        // Prosty delete; w produkcji warto sprawdzić referencje (czy rola przypisana do użytkowników)
-        // i w razie potrzeby zablokować lub odpiąć przed usunięciem.
-        try {
-            roleService.delete(id);
-        } catch (IllegalArgumentException ex) {
-            // ignorujemy
-        }
+        roleService.delete(id);
         return "redirect:/admin/roles";
     }
 }
