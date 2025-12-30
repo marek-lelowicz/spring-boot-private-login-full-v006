@@ -1,0 +1,9 @@
+
+<nav th:fragment="breadcrumbs(bc1, bc2, bc3)" aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/">Strona główna</a></li>
+    <li class="breadcrumb-item" th:text="${bc1}">Administracja</li>
+    <li class="breadcrumb-item" th:text="${bc2}">Role</li>
+    <li class="breadcrumb-item active" aria-current="page" th:text="${bc3}">Lista</li>
+  </ol>
+</nav>

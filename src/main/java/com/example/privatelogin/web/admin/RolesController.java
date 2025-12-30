@@ -14,13 +14,13 @@ import jakarta.servlet.http.HttpServletRequest;
 @RequestMapping("/admin/roles")
 public class RolesController {
 
-    @GetMapping("/list")
+   /* @GetMapping("/list")
     public String list(Model model, HttpServletRequest request, @AuthenticationPrincipal UserDetails principal) {
         model.addAttribute("pageTitle", "Administracja / Role / Lista");
         model.addAttribute("clientIp", request.getRemoteAddr());
         model.addAttribute("principal", principal);
         return "admin/roles/list";
-    }
+    }*/
 
     @GetMapping("/audit")
     public String audit(Model model, HttpServletRequest request, @AuthenticationPrincipal UserDetails principal) {
