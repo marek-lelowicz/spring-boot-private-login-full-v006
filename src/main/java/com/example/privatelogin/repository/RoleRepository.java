@@ -9,7 +9,7 @@ import org.springframework.data.repository.history.RevisionRepository;
 
 import java.util.Optional;
 
-public interface RoleRepository extends JpaRepository<Role, Long>, RevisionRepository<Role, Long, Integer> {
+public interface RoleRepository extends JpaRepository<Role, Long>, RevisionRepository<Role, Long, Long> {
     Optional<Role> findByName(String name);
 
     boolean existsByName(String name);

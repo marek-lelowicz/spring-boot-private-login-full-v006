@@ -1,6 +1,6 @@
 package com.example.privatelogin;
 
-import com.example.privatelogin.audit.AuditRevision;
+import com.example.privatelogin.audit.evners.AuditRevision;
 import com.example.privatelogin.domain.Role;
 import com.example.privatelogin.repository.RoleRepository;
 import jakarta.persistence.EntityManager;

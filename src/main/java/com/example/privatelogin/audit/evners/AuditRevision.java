@@ -1,16 +1,17 @@
-package com.example.privatelogin.audit;
+package com.example.privatelogin.audit.evners;
 
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.envers.RevisionEntity;
+import org.hibernate.envers.RevisionListener;
 import org.hibernate.envers.RevisionNumber;
 import org.hibernate.envers.RevisionTimestamp;
 
 @Entity
 @Table(name = "audit_rev") // ← Twoja niestandardowa tabela rewizji
 @Getter @Setter
-@RevisionEntity(UsernameRevisionListener.class) // ← listener do wypełniania pól niestandardowych
+@RevisionEntity(CustomRevisionListener.class) // ← listener do wypełniania pól niestandardowych
 public class AuditRevision {
 
     @Id
@@ -27,9 +28,15 @@ public class AuditRevision {
     @Column(name = "username", length = 256)
     private String username;
 
-    /*@Column(name = "ip_address", length = 64)
+    @Column(name = "session_id", length = 128)
+    private String sessionId;
+
+    @Column(name = "ip_address", length = 64)
     private String ipAddress;
 
-    @Column(name = "tenant_id", length = 64)
-    private String tenantId;*/
+    @Column(name = "operation_type", length = 32)
+    private String operationType; // INSERT/UPDATE/DELETE/MIXED
+
+    @Column(name = "revision_type", length = 16)
+    private String revisionType; // ADD/MOD/DEL or null for MIXED
 }

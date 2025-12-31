@@ -58,10 +58,10 @@
                     <td style="width: 250px" th:text="${r.displayName}">Display</td>
                     <td th:text="${r.description}">Opis</td>
                     <td>
-              <span th:class="${r.active} ? 'badge bg-success' : 'badge bg-secondary'">
-                <i th:class="${r.active} ? 'bi bi-check-circle me-1' : 'bi bi-dash-circle me-1'"></i>
-                <span th:text="${r.active} ? 'Tak' : 'Nie'">Tak</span>
-              </span>
+                      <span th:class="${r.active} ? 'badge bg-success' : 'badge bg-secondary'">
+                        <i th:class="${r.active} ? 'bi bi-check-circle me-1' : 'bi bi-dash-circle me-1'"></i>
+                        <span th:text="${r.active} ? 'Tak' : 'Nie'">Tak</span>
+                      </span>
                     </td>
                     <td style="min-height: 48px;">
                         <a class="btn btn-sm btn-outline-secondary" th:href="@{'/admin/roles/' + ${r.id} + '/edit'}">
@@ -71,6 +71,7 @@
                                 th:attr="data-bs-target='#deleteModal-' + ${r.id}">
                             <i class="bi bi-trash"></i> Usuń
                         </button>
+                        <a class="btn btn-sm btn-outline-secondary" th:href="@{'/admin/roles/' + ${r.id} + '/history'}">Historia</a>
 
                         <!-- Delete Modal -->
                         <div class="modal fade" th:id="${'deleteModal-' + r.id}" tabindex="-1"

@@ -2,6 +2,8 @@
 package com.example.privatelogin.web.admin.roles;
 
 import com.example.privatelogin.domain.Role;
+import com.example.privatelogin.service.RoleDiffService;
+import com.example.privatelogin.service.RoleHistoryService;
 import com.example.privatelogin.service.RoleService;
 import com.example.privatelogin.web.NotFoundException;
 import com.example.privatelogin.web.ReferentialIntegrityException;
@@ -10,11 +12,15 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.time.LocalDateTime;
+import java.util.List;
 
 @Controller
 @RequestMapping("/admin/roles")
@@ -22,6 +28,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class RolesAdminController {
 
     private final RoleService roleService;
+    private final RoleHistoryService roleHistoryService;
+    private final RoleDiffService roleDiffService;
 
     @GetMapping(value = {"", "/list"})
     public String list(@RequestParam(defaultValue = "0") int page,
@@ -136,9 +144,48 @@ public class RolesAdminController {
         return "redirect:/admin/roles";
     }
 
-    /*@PostMapping("/{id}/delete")
-    public String delete(@PathVariable Long id) {
-        roleService.delete(id);
-        return "redirect:/admin/roles";
-    }*/
+    @GetMapping("/{id}/history")
+    public String history(@PathVariable Long id,
+                          @RequestParam(required = false) String username,
+                          @RequestParam(required = false) String operation,
+                          @RequestParam(required = false) String ip,
+                          @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime from,
+                          @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime to,
+                          Model model) {
+        var filter = new RoleHistoryService.RoleHistoryFilter(username, operation, ip, from, to);
+        var revisions = roleHistoryService.getRevisions(id, filter);
+        List<Long> revisionNumbers = roleHistoryService.getRevisionNumbers(id);
+        model.addAttribute("revisions", revisions);
+        model.addAttribute("revisionNumbers", revisionNumbers);
+        model.addAttribute("role", roleService.findById(id));
+        model.addAttribute("filter", filter);
+        return "admin/roles/history";
+    }
+
+    @GetMapping("/{id}/history/diff")
+    public String diff(@PathVariable Long id,
+                       @RequestParam Long revA,
+                       @RequestParam Long revB,
+                       Model model) {
+        var diff = roleDiffService.diff(id, revA, revB);
+        model.addAttribute("role", roleService.findById(id));
+        model.addAttribute("revA", revA);
+        model.addAttribute("revB", revB);
+        model.addAttribute("diff", diff);
+        return "admin/roles/diff";
+    }
+
+    @GetMapping("/{id}/history/diff/changed")
+    public String diffChanged(@PathVariable Long id,
+                              @RequestParam Long revA,
+                              @RequestParam Long revB,
+                              Model model) {
+        var changes = roleDiffService.changedOnly(id, revA, revB);
+        model.addAttribute("role", roleService.findById(id));
+        model.addAttribute("revA", revA);
+        model.addAttribute("revB", revB);
+        model.addAttribute("changes", changes);
+        return "/admin/roles/diff-changed";
+    }
+
 }
