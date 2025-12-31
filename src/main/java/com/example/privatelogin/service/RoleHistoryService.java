@@ -9,6 +9,8 @@ import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.envers.AuditReader;
 import org.hibernate.envers.AuditReaderFactory;
+import org.hibernate.envers.RevisionType;
+import org.springframework.data.history.RevisionMetadata;
 import org.springframework.stereotype.Service;
 
 
@@ -32,6 +34,12 @@ public class RoleHistoryService {
         AuditReader reader = AuditReaderFactory.get(em);
 
         List<RoleRevisionDto> mapped = revisions.stream().map(rev -> {
+
+
+            RevisionMetadata<Long> meta = rev.getMetadata();
+            RevisionType revType = RevisionType.fromRepresentation(meta.getRevisionType());
+
+
             Long revNo = rev.getMetadata().getRevisionNumber().orElse(null);
             Instant instant = rev.getMetadata().getRevisionInstant().orElse(null);
             AuditRevision ar = (revNo != null) ? reader.findRevision(AuditRevision.class, revNo) : null;

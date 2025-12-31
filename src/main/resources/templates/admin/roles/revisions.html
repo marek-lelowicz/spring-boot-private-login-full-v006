@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}">
+<head>
+    <title>Role — Historia zmian</title>
+</head>
+<body>
+<section layout:fragment="content">
+    <div class="container-fluid">
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="mb-0"><i class="bi bi-clock-history"></i><span class="ms-2">Wszystkie rewizje ról</span></h3>
+            <a class="btn btn-outline-secondary" th:href="@{/admin/roles}"><i class="bi bi-arrow-left"></i> Powrót</a>
+        </div>
+
+        <!-- Filtry -->
+        <form class="row g-2 mb-3" th:action="@{/admin/roles/revisions}" method="get">
+            <!-- Metadane rewizji -->
+            <div class="col-md-3">
+                <label class="form-label">Użytkownik</label>
+                <input type="text" class="form-control" name="username" th:value="${filters.username}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">ID sesji</label>
+                <input type="text" class="form-control" name="sessionId" th:value="${filters.sessionId}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">IP</label>
+                <input type="text" class="form-control" name="ip" th:value="${filters.ipAddress}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Typ operacji</label>
+                <select class="form-select" name="operation">
+                    <option value="" th:selected="${filters.operationType} == null">(dowolny)</option>
+                    <option value="INSERT" th:selected="${filters.operationType}=='INSERT'">INSERT</option>
+                    <option value="UPDATE" th:selected="${filters.operationType}=='UPDATE'">UPDATE</option>
+                    <option value="DELETE" th:selected="${filters.operationType}=='DELETE'">DELETE</option>
+                    <option value="MIXED" th:selected="${filters.operationType}=='MIXED'">MIXED</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Typ rewizji</label>
+                <select class="form-select" name="rtype">
+                    <option value="" th:selected="${filters.revisionType} == null">(dowolny)</option>
+                    <option value="ADD" th:selected="${filters.revisionType}=='ADD'">ADD</option>
+                    <option value="MOD" th:selected="${filters.revisionType}=='MOD'">MOD</option>
+                    <option value="DEL" th:selected="${filters.revisionType}=='DEL'">DEL</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Od</label>
+                <input type="datetime-local" class="form-control" name="from"
+                       th:value="${filters.from != null ? #temporals.format(filters.from,'yyyy-MM-dd''T''HH:mm') : ''}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Do</label>
+                <input type="datetime-local" class="form-control" name="to"
+                       th:value="${filters.to != null ? #temporals.format(filters.to,'yyyy-MM-dd''T''HH:mm') : ''}">
+            </div>
+
+            <!-- Atrybuty encji Role -->
+            <div class="col-md-3">
+                <label class="form-label">Nazwa</label>
+                <input type="text" class="form-control" name="name" th:value="${filters.name}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Wyświetlana nazwa</label>
+                <input type="text" class="form-control" name="displayName" th:value="${filters.displayName}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Opis</label>
+                <input type="text" class="form-control" name="description" th:value="${filters.description}">
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Aktywna</label>
+                <select class="form-select" name="active">
+                    <option value="" th:selected="${filters == null or filters.active == null}">(dowolny)</option>
+                    <option value="true"  th:selected="${filters != null and filters.active == true}">Tak</option>
+                    <option value="false" th:selected="${filters != null and filters.active == false}">Nie</option>
+                </select>
+            </div>
+
+            <!-- Sterowanie: sort, paginacja -->
+            <div class="col-md-2">
+                <label class="form-label">Sortuj wg</label>
+                <select class="form-select" name="sort">
+                    <option value="timestamp" th:selected="${sort}=='timestamp'">Czas rewizji</option>
+                    <option value="revisionNumber" th:selected="${sort}=='revisionNumber'">#Rew</option>
+                    <option value="username" th:selected="${sort}=='username'">Użytkownik</option>
+                    <option value="operationType" th:selected="${sort}=='operationType'">Typ operacji</option>
+                    <option value="revisionType" th:selected="${sort}=='revisionType'">Typ rewizji</option>
+                    <option value="id" th:selected="${sort}=='id'">ID roli</option>
+                    <option value="name" th:selected="${sort}=='name'">Nazwa roli</option>
+                    <option value="displayName" th:selected="${sort}=='displayName'">Wyświetlana nazwa</option>
+                    <option value="active" th:selected="${sort}=='active'">Aktywna</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Kierunek</label>
+                <select class="form-select" name="dir">
+                    <option value="asc" th:selected="${dir}=='asc'">Rosnąco</option>
+                    <option value="desc" th:selected="${dir}=='desc'">Malejąco</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Rozmiar strony</label>
+                <input type="number" class="form-control" name="size" min="1" max="200" th:value="${size}">
+            </div>
+            <div class="col-md-6 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-filter"></i> Filtruj</button>
+                <a class="btn btn-outline-secondary"
+                   th:href="@{/admin/roles/revisions(sort=${sort},dir=${dir},size=${size})}"><i
+                        class="bi bi-x-circle"></i> Wyczyść</a>
+                <a class="btn btn-outline-success"
+                   th:href="@{/admin/roles/revisions/export.csv(username=${filters.username},sessionId=${filters.sessionId},ip=${filters.ipAddress},operation=${filters.operationType},rtype=${filters.revisionType},from=${filters.from != null ? #temporals.format(filters.from,'yyyy-MM-dd''T''HH:mm') : null},to=${filters.to != null ? #temporals.format(filters.to,'yyyy-MM-dd''T''HH:mm') : null},name=${filters.name},displayName=${filters.displayName},description=${filters.description},active=${filters.active},page=${page},size=${size},sort=${sort},dir=${dir})}">
+                    <i class="bi bi-filetype-csv"></i> Export CSV
+                </a>
+            </div>
+        </form>
+
+        <!-- Tabela wyników -->
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle">
+                <thead>
+                <tr>
+                    <th>#Rew</th>
+                    <th>Czas rewizji</th>
+                    <th>Użytkownik</th>
+                    <th>Sesja</th>
+                    <th>IP</th>
+                    <th>Typ operacji</th>
+                    <th>Typ rewizji</th>
+                    <th>ID roli</th>
+                    <th>Nazwa</th>
+                    <th>Wyświetlana nazwa</th>
+                    <th>Aktywna</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${data.content}"
+                    th:with="ldt=${r.revisionInstant() != null ? T(java.time.LocalDateTime).ofInstant(r.revisionInstant(), T(java.time.ZoneId).systemDefault()) : null}">
+                    <td th:text="${r.revisionNumber()}">1</td>
+                    <td th:text="${ldt != null ? #temporals.format(ldt,'yyyy-MM-dd HH:mm:ss') : ''}">2025-12-31
+                        10:10:10
+                    </td>
+                    <td th:text="${r.username()}">marek</td>
+                    <td th:text="${r.sessionId()}">sess-123</td>
+                    <td th:text="${r.ipAddress()}">127.0.0.1</td>
+                    <td th:text="${r.operationType()}">UPDATE</td>
+                    <td th:text="${r.revisionType()}">MOD</td>
+                    <td th:text="${r.roleId()}">10</td>
+                    <td th:text="${r.name()}">ADMIN</td>
+                    <td th:text="${r.displayName()}">Administrator</td>
+                    <td>
+          <span th:class="${r.active()} ? 'badge bg-success' : 'badge bg-secondary'"
+                th:text="${r.active()} ? 'Tak' : 'Nie'">Tak</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Paginacja: pierwsza / poprzednia / numery / następna / ostatnia -->
+
+        <!-- Paginacja -->
+        <nav th:if="${totalPages > 0}" aria-label="Paginacja"
+             th:with="
+       last=${totalPages - 1},
+       prev=${page > 0 ? (page - 1) : 0},
+       next=${page < totalPages - 1 ? (page + 1) : last}
+     ">
+            <ul class="pagination">
+
+                <!-- Pierwsza -->
+                <li class="page-item" th:classappend="${page == 0} ? ' disabled' : ''">
+                    <a class="page-link"
+                       th:href="@{/admin/roles/revisions(
+                   page=${0}, size=${size}, sort=${sort}, dir=${dir},
+                   username=${filters.username}, sessionId=${filters.sessionId},
+                   ip=${filters.ipAddress}, operation=${filters.operationType},
+                   rtype=${filters.revisionType},
+                   from=${filters.from != null ? #temporals.format(filters.from,'yyyy-MM-dd''T''HH:mm') : null},
+                   to=${filters.to != null ? #temporals.format(filters.to,'yyyy-MM-dd''T''HH:mm') : null},
+                   name=${filters.name}, displayName=${filters.displayName},
+                   description=${filters.description}, active=${filters.active}
+               )}">
+                        <i class="bi bi-chevron-double-left"></i>
+                    </a>
+                </li>
+
+                <!-- Poprzednia -->
+                <li class="page-item" th:classappend="${page == 0} ? ' disabled' : ''">
+                    <a class="page-link"
+                       th:href="@{/admin/roles/revisions(
+                   page=${prev}, size=${size}, sort=${sort}, dir=${dir},
+                   username=${filters.username}, sessionId=${filters.sessionId},
+                   ip=${filters.ipAddress}, operation=${filters.operationType},
+                   rtype=${filters.revisionType},
+                   from=${filters.from != null ? #temporals.format(filters.from,'yyyy-MM-dd''T''HH:mm') : null},
+                   to=${filters.to != null ? #temporals.format(filters.to,'yyyy-MM-dd''T''HH:mm') : null},
+                   name=${filters.name}, displayName=${filters.displayName},
+                   description=${filters.description}, active=${filters.active}
+               )}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+
+                <!-- Numery stron -->
+                <li class="page-item"
+                    th:each="i : ${#numbers.sequence(0, last)}"
+                    th:classappend="${i == page} ? ' active' : ''">
+                    <a class="page-link" th:text="${i + 1}"
+                       th:href="@{/admin/roles/revisions(
+                   page=${i}, size=${size}, sort=${sort}, dir=${dir},
+                   username=${filters.username}, sessionId=${filters.sessionId},
+                   ip=${filters.ipAddress}, operation=${filters.operationType},
+                   rtype=${filters.revisionType},
+                   from=${filters.from != null ? #temporals.format(filters.from,'yyyy-MM-dd''T''HH:mm') : null},
+                   to=${filters.to != null ? #temporals.format(filters.to,'yyyy-MM-dd''T''HH:mm') : null},
+                   name=${filters.name}, displayName=${filters.displayName},
+                   description=${filters.description}, active=${filters.active}
+               )}">1</a>
+                </li>
+
+                <!-- Następna -->
+                <li class="page-item" th:classappend="${page >= last} ? ' disabled' : ''">
+                    <a class="page-link"
+                       th:href="@{/admin/roles/revisions(
+                   page=${next}, size=${size}, sort=${sort}, dir=${dir},
+                   username=${filters.username}, sessionId=${filters.sessionId},
+                   ip=${filters.ipAddress}, operation=${filters.operationType},
+                   rtype=${filters.revisionType},
+                   from=${filters.from != null ? #temporals.format(filters.from,'yyyy-MM-dd''T''HH:mm') : null},
+                   to=${filters.to != null ? #temporals.format(filters.to,'yyyy-MM-dd''T''HH:mm') : null},
+                   name=${filters.name}, displayName=${filters.displayName},
+                   description=${filters.description}, active=${filters.active}
+               )}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+
+                <!-- Ostatnia -->
+                <li class="page-item" th:classappend="${page >= last} ? ' disabled' : ''">
+                    <a class="page-link"
+                       th:href="@{/admin/roles/revisions(
+                   page=${last}, size=${size}, sort=${sort}, dir=${dir},
+                   username=${filters.username}, sessionId=${filters.sessionId},
+                   ip=${filters.ipAddress}, operation=${filters.operationType},
+                   rtype=${filters.revisionType},
+                   from=${filters.from != null ? #temporals.format(filters.from,'yyyy-MM-dd''T''HH:mm') : null},
+                   to=${filters.to != null ? #temporals.format(filters.to,'yyyy-MM-dd''T''HH:mm') : null},
+                   name=${filters.name}, displayName=${filters.displayName},
+                   description=${filters.description}, active=${filters.active}
+               )}">
+                        <i class="bi bi-chevron-double-right"></i>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+      <!--  <nav th:if="${totalPages} > 0" aria-label="Paginacja">
+            <ul class="pagination">
+                &lt;!&ndash; Pierwsza &ndash;&gt;
+                <li class="page-item" th:classappend="${page == 0} ? ' disabled' : ''">
+                    <a class="page-link"
+                       th:href="@{/admin/roles/revisions(page=${0},size=${size},sort=${sort},dir=${dir},username=${filters.username},sessionId=${filters.sessionId},ip=${filters.ipAddress},operation=${filters.operationType},rtype=${filters.revisionType},from=${filters.from != null ? #temporals.format(filters.from,'yyyy-MM-dd''T''HH:mm') : null},to=${filters.to != null ? #temporals.format(filters.to,'yyyy-MM-dd''T''HH:mm') : null},name=${filters.name},displayName=${filters.displayName},description=${filters.description},active=${filters.active})}">
+                        <i class="bi bi-chevron-double-left"></i>
+                    </a>
+                </li>
+
+                &lt;!&ndash; Poprzednia &ndash;&gt;
+                <li class="page-item" th:classappend="${page} == 0 ? ' disabled':''">
+                    <a class="page-link"
+                       th:href="@{/admin/roles/revisions(page=${page-1},size=${size},sort=${sort},dir=${dir},username=${filters.username},sessionId=${filters.sessionId},ip=${filters.ipAddress},operation=${filters.operationType},rtype=${filters.revisionType},from=${filters.from != null ? #temporals.format(filters.from,'yyyy-MM-dd''T''HH:mm') : null},to=${filters.to != null ? #temporals.format(filters.to,'yyyy-MM-dd''T''HH:mm') : null},name=${filters.name},displayName=${filters.displayName},description=${filters.description},active=${filters.active})}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+
+                &lt;!&ndash; Numery stron &ndash;&gt;
+                <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages-1)}"
+                    th:classappend="${i} == ${page} ? ' active'">
+                    <a class="page-link" th:text="${i + 1}"
+                       th:href="@{/admin/roles/revisions(page=${i},size=${size},sort=${sort},dir=${dir},username=${filters.username},sessionId=${filters.sessionId},ip=${filters.ipAddress},operation=${filters.operationType},rtype=${filters.revisionType},from=${filters.from != null ? #temporals.format(filters.from,'yyyy-MM-dd''T''HH:mm') : null},to=${filters.to != null ? #temporals.format(filters.to,'yyyy-MM-dd''T''HH:mm') : null},name=${filters.name},displayName=${filters.displayName},description=${filters.description},active=${filters.active})}">1</a>
+                </li>
+
+                &lt;!&ndash; Następna &ndash;&gt;
+                <li class="page-item" th:classappend="${page} >= ${totalPages-1} ? ' disabled'">
+                    <a class="page-link"
+                       th:href="@{/admin/roles/revisions(page=${page+1},size=${size},sort=${sort},dir=${dir},username=${filters.username},sessionId=${filters.sessionId},ip=${filters.ipAddress},operation=${filters.operationType},rtype=${filters.revisionType},from=${filters.from != null ? #temporals.format(filters.from,'yyyy-MM-dd''T''HH:mm') : null},to=${filters.to != null ? #temporals.format(filters.to,'yyyy-MM-dd''T''HH:mm') : null},name=${filters.name},displayName=${filters.displayName},description=${filters.description},active=${filters.active})}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+
+                &lt;!&ndash; Ostatnia &ndash;&gt;
+                <li class="page-item" th:classappend="${page} >= ${totalPages-1} ? ' disabled'">
+                    <a class="page-link"
+                       th:href="@{/admin/roles/revisions(page=${totalPages-1},size=${size},sort=${sort},dir=${dir},username=${filters.username},sessionId=${filters.sessionId},ip=${filters.ipAddress},operation=${filters.operationType},rtype=${filters.revisionType},from=${filters.from != null ? #temporals.format(filters.from,'yyyy-MM-dd''T''HH:mm') : null},to=${filters.to != null ? #temporals.format(filters.to,'yyyy-MM-dd''T''HH:mm') : null},name=${filters.name},displayName=${filters.displayName},description=${filters.description},active=${filters.active})}">
+                        <i class="bi bi-chevron-double-right"></i>
+                    </a>
+                </li>
+            </ul>
+        </nav>-->
+    </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
