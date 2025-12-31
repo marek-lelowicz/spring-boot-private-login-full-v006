@@ -4,6 +4,8 @@ package com.example.privatelogin.domain;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -21,10 +23,11 @@ import java.util.stream.Collectors;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
+@Audited // <— włącza Envers
 public class AppUser  extends BaseEntity implements UserDetails {
 
 
-    @Column(unique = true, nullable = false)
+    @Column(unique = true, nullable = false,  length = 256)
     private String username;
 
     @Column(nullable = false)
@@ -57,6 +60,7 @@ public class AppUser  extends BaseEntity implements UserDetails {
     private boolean accountNonExpired = true;
     private boolean credentialsNonExpired = true;
 
+    @NotAudited // zazwyczaj wyłączamy audyt kolekcji ról, ale możesz to usunąć jeśli chcesz śledzić zmiany przypisań
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(name = "user_roles",
         joinColumns = @JoinColumn(name = "user_id"),

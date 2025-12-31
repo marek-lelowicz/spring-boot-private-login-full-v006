@@ -4,6 +4,7 @@ package com.example.privatelogin.domain;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
+import org.hibernate.envers.Audited;
 
 @Entity
 @Table(name = "roles")
@@ -12,6 +13,7 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
+@Audited // <— włącza Envers
 public class Role extends BaseEntity {
 
     @Column(unique = true, nullable = false)
