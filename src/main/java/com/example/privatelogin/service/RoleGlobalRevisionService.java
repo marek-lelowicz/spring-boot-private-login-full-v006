@@ -7,8 +7,10 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.hibernate.envers.AuditReader;
 import org.hibernate.envers.AuditReaderFactory;
+import org.hibernate.envers.RevisionType;
 import org.hibernate.envers.query.AuditEntity;
 import org.hibernate.envers.query.AuditQuery;
+import org.springframework.data.history.RevisionMetadata;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -17,6 +19,7 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 
 @Service
@@ -36,14 +39,20 @@ public class RoleGlobalRevisionService {
         }
 
         AuditQuery q = reader.createQuery()
+                // forRevisionsOfEntity(Class entityClass, boolean selectEntitiesOnly, boolean selectDeletedEntities)
+                // selectEntitiesOnly=false => zwróci (entity, revisionEntity, revisionType) jeśli nie użyjesz projekcji
+                // ale ty używasz projekcji, więc zwróci "płaskie" Object[]
                 .forRevisionsOfEntity(Role.class, false, true)
+                // metadane Envers:
                 .addProjection(AuditEntity.revisionNumber())
+                .addProjection(AuditEntity.revisionType()) // ← TU bierzesz ADD/MOD/DEL z metadanych
+                // właściwości Twojej encji rewizji (jeśli chcesz nadal je mieć):
                 .addProjection(AuditEntity.revisionProperty("timestamp"))
                 .addProjection(AuditEntity.revisionProperty("username"))
                 .addProjection(AuditEntity.revisionProperty("sessionId"))
                 .addProjection(AuditEntity.revisionProperty("ipAddress"))
                 .addProjection(AuditEntity.revisionProperty("operationType"))
-                .addProjection(AuditEntity.revisionProperty("revisionType"))
+                // snapshot pól encji Role w danej rewizji:
                 .addProjection(AuditEntity.property("id"))
                 .addProjection(AuditEntity.property("name"))
                 .addProjection(AuditEntity.property("displayName"))
@@ -64,12 +73,14 @@ public class RoleGlobalRevisionService {
         List<Row> content = new ArrayList<>();
         for (Object[] r : rows) {
             Long revNumber = asLong(r[0]);
-            Long ts = asLong(r[1]);
-            String _username = (String) r[2];
-            String _sess = (String) r[3];
-            String _ip = (String) r[4];
-            String _op = (String) r[5];
-            String _rtype = (String) r[6];
+            RevisionType rt = (RevisionType) r[1]; // ✅ enum ADD/MOD/DEL
+            String _rtype = (rt != null) ? rt.name() : null; // ✅ "ADD"/"MOD"/"DEL"
+            Long ts = asLong(r[2]);
+            String _username = (String) r[3];
+            String _sess = (String) r[4];
+            String _ip = (String) r[5];
+            Map<String, String> m = Map.of("ADD","INSERT","MOD","UPDATE","DEL","DELETE");
+            String _op = m.get((rt != null) ? rt.name() : "UNKNOWN");
             Long roleId = asLong(r[7]);
             String roleName = (String) r[8];
             String roleDisplayName = (String) r[9];

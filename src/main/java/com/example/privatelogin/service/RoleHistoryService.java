@@ -36,22 +36,31 @@ public class RoleHistoryService {
         List<RoleRevisionDto> mapped = revisions.stream().map(rev -> {
 
 
-            RevisionMetadata<Long> meta = rev.getMetadata();
-            RevisionType revType = RevisionType.fromRepresentation(meta.getRevisionType());
+           /* RevisionMetadata<> meta = rev.getMetadata();
+            String revTypeStr = null;
+            if (meta instanceof RevisionMetadata erm) {
+                var rt = erm.getRevisionType();        // enum
+                revTypeStr = (rt != null) ? rt.name() : null;
+            }
+            var entity = rev.getEntity();*/
 
+            RevisionMetadata<Long> meta = rev.getMetadata();
+            RevisionType rt = RevisionType.fromRepresentation(meta.getRevisionType());
+            String revTypeStr = (rt != null) ? rt.name() : null;
 
             Long revNo = rev.getMetadata().getRevisionNumber().orElse(null);
             Instant instant = rev.getMetadata().getRevisionInstant().orElse(null);
             AuditRevision ar = (revNo != null) ? reader.findRevision(AuditRevision.class, revNo) : null;
             Role entity = rev.getEntity();
+
             return RoleRevisionDto.builder()
                     .revisionNumber(revNo)
                     .revisionInstant(instant)
                     .username(ar != null ? ar.getUsername() : null)
                     .sessionId(ar != null ? ar.getSessionId() : null)
                     .ipAddress(ar != null ? ar.getIpAddress() : null)
-                    .operationType(ar != null ? ar.getOperationType() : null)
-                    .revisionType(ar != null ? ar.getRevisionType() : null)
+                    .operationType(revTypeStr)
+                    .revisionType(revTypeStr)
                     .name(entity != null ? entity.getName() : null)
                     .displayName(entity != null ? entity.getDisplayName() : null)
                     .active(entity != null && entity.isActive())

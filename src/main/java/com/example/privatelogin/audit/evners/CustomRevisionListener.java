@@ -5,6 +5,7 @@ package com.example.privatelogin.audit.evners;
 import com.example.privatelogin.audit.evners.util.IpHolder;
 import com.example.privatelogin.audit.evners.util.SessionIdHolder;
 import org.hibernate.envers.EntityTrackingRevisionListener;
+import org.hibernate.envers.RevisionListener;
 import org.hibernate.envers.RevisionType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -12,7 +13,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import java.util.HashSet;
 import java.util.Set;
 
-public class CustomRevisionListener implements EntityTrackingRevisionListener {
+public class CustomRevisionListener implements RevisionListener {
 
     private final Set<RevisionType> types = new HashSet<>();
 
@@ -25,7 +26,7 @@ public class CustomRevisionListener implements EntityTrackingRevisionListener {
         rev.setSessionId(SessionIdHolder.get());
         rev.setIpAddress(IpHolder.get());
 
-        if (types.isEmpty()) {
+       /* if (types.isEmpty()) {
             rev.setOperationType(null);
             rev.setRevisionType(null);
         } else if (types.size() == 1) {
@@ -37,9 +38,9 @@ public class CustomRevisionListener implements EntityTrackingRevisionListener {
             rev.setOperationType("MIXED");
         }
         types.clear();
-    }
+    }*/
 
-    private String mapRevisionType(RevisionType t) {
+    /*private String mapRevisionType(RevisionType t) {
         return switch (t) {
             case ADD -> "ADD";
             case MOD -> "MOD";
@@ -53,10 +54,11 @@ public class CustomRevisionListener implements EntityTrackingRevisionListener {
             case MOD -> "UPDATE";
             case DEL -> "DELETE";
         };
-    }
+    }*/
 
-    @Override
+    /*@Override
     public void entityChanged(Class aClass, String s, Object o, RevisionType revisionType, Object o1) {
         types.add(revisionType);
+    }*/
     }
 }
