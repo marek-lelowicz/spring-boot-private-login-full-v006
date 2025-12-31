@@ -63,16 +63,29 @@
                         <span th:text="${r.active} ? 'Tak' : 'Nie'">Tak</span>
                       </span>
                     </td>
-                    <td style="min-height: 48px;">
-                        <a class="btn btn-sm btn-outline-secondary" th:href="@{'/admin/roles/' + ${r.id} + '/edit'}">
-                            <i class="bi bi-pencil"></i> Edytuj
-                        </a>
-                        <button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal"
-                                th:attr="data-bs-target='#deleteModal-' + ${r.id}">
-                            <i class="bi bi-trash"></i> Usuń
-                        </button>
-                        <a class="btn btn-sm btn-outline-secondary" th:href="@{'/admin/roles/' + ${r.id} + '/history'}">Historia</a>
+                    <!--<td style="min-height: 48px;">-->
+                    <td class="actions-cell text-nowrap">
+                        <div class="d-inline-flex flex-wrap align-items-center gap-2">
+                            <a class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1"
+                               th:href="@{'/admin/roles/' + ${r.id} + '/edit'}">
+                                <i class="bi bi-pencil"></i>
+                                <span>Edytuj</span>
+                            </a>
 
+                            <button class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
+                                    type="button"
+                                    data-bs-toggle="modal"
+                                    th:attr="data-bs-target='#deleteModal-' + ${r.id}">
+                                <i class="bi bi-trash"></i>
+                                <span>Usuń</span>
+                            </button>
+
+                            <a class="btn btn-sm btn-outline-info d-inline-flex align-items-center gap-1"
+                               th:href="@{'/admin/roles/' + ${r.id} + '/history'}">
+                                <i class="bi bi-clock-history"></i>
+                                <span>Historia</span>
+                            </a>
+                        </div>
                         <!-- Delete Modal -->
                         <div class="modal fade" th:id="${'deleteModal-' + r.id}" tabindex="-1"
                              aria-labelledby="deleteModalLabel" aria-hidden="true">
