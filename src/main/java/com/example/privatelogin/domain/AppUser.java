@@ -45,9 +45,6 @@ public class AppUser  extends BaseEntity implements UserDetails {
     @Column(name = "account_non_locked", nullable = false)
     private boolean accountNonLocked = true;
 
-    @Column(name = "created_at", nullable = false)
-    private LocalDate createdAt = LocalDate.now();
-
     @Column(name = "password_changed_at")
     private LocalDate passwordChangedAt;
 
