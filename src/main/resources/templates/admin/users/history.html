@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{fragments/layout}">
+<head><title>Historia użytkownika</title></head>
+<body>
+<section layout:fragment="content">
+  <h5><i class="bi bi-clock-history"></i> Historia użytkownika (placeholder)</h5>
+  <p th:text="'Użytkownik ID=' + ${userId}">ID</p>
+  <a class="btn btn-outline-secondary" th:href="@{/admin/users}"><i class="bi bi-arrow-left"></i> Powrót</a>
+</section>
+</body>
+</html>

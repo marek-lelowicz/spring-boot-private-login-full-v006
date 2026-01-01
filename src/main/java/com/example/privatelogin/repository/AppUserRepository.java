@@ -3,18 +3,23 @@ package com.example.privatelogin.repository;
 
 import com.example.privatelogin.domain.AppUser;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.history.RevisionRepository;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 
-public interface AppUserRepository extends JpaRepository<AppUser, Long>, RevisionRepository<AppUser, Long, Long> {
+public interface AppUserRepository extends JpaRepository<AppUser, Long>, RevisionRepository<AppUser, Long, Long> , JpaSpecificationExecutor<AppUser> {
     Optional<AppUser> findByUsername(String username);
 
     boolean existsByUsername(String username);
 
     boolean existsByEmail(String email);
+
+    boolean existsByUsernameAndIdNot(String username, Long id);
+
+    boolean existsByEmailAndIdNot(String email, Long id);
 
 
     @Query(value = """
@@ -33,5 +38,7 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long>, Revisio
             where r.id = :roleId
             """, nativeQuery = true)
     boolean existsByRoleId(@Param("roleId") Long roleId);
+
+
 
 }

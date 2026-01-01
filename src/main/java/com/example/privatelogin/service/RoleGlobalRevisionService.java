@@ -29,6 +29,7 @@ public class RoleGlobalRevisionService {
     private EntityManager em;
 
     private static final String EOL = System.lineSeparator();
+    private  Map<String, String> m = Map.of("ADD","INSERT","MOD","UPDATE","DEL","DELETE");
 
     public PageResult findAllRevisions(GlobalFilters f, int page, int size, String sort, String dir) {
         AuditReader reader = AuditReaderFactory.get(em);
@@ -79,7 +80,6 @@ public class RoleGlobalRevisionService {
             String _username = (String) r[3];
             String _sess = (String) r[4];
             String _ip = (String) r[5];
-            Map<String, String> m = Map.of("ADD","INSERT","MOD","UPDATE","DEL","DELETE");
             String _op = m.get((rt != null) ? rt.name() : "UNKNOWN");
             Long roleId = asLong(r[7]);
             String roleName = (String) r[8];

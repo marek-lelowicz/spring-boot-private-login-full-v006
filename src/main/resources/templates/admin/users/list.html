@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}">
+<head>
+    <title>Użytkownicy — Lista</title>
+</head>
+<body>
+<section layout:fragment="content">
+    <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="bi bi-people-fill me-2"></i>Użytkownicy — Lista
+            </h5>
+            <div class="d-flex gap-2">
+                <a class="btn btn-outline-secondary btn-sm" href="javascript:history.back()">
+                    <i class="bi bi-arrow-left me-1"></i>Powrót
+                </a>
+                <a class="btn btn-primary btn-sm" th:href="@{/admin/users/new}">
+                    <i class="bi bi-person-plus me-1"></i>Dodaj użytkownika
+                </a>
+            </div>
+        </div>
+
+        <div class="card-body">
+            <form class="row g-3" method="get" th:action="@{/admin/users}">
+                <div class="col-12 col-md-6 col-lg-4">
+                    <label class="form-label"><i class="bi bi-person-badge me-1"></i>Nazwa użytkownika</label>
+                    <input type="text" name="username" th:value="${filter.username}" class="form-control"
+                           placeholder="np. marek.lelowicz">
+                </div>
+                <div class="col-12 col-md-6 col-lg-4">
+                    <label class="form-label"><i class="bi bi-person me-1"></i>Imię</label>
+                    <input type="text" name="firstName" th:value="${filter.firstName}" class="form-control"
+                           placeholder="np. Marek">
+                </div>
+                <div class="col-12 col-md-6 col-lg-4">
+                    <label class="form-label"><i class="bi bi-person me-1"></i>Nazwisko</label>
+                    <input type="text" name="lastName" th:value="${filter.lastName}" class="form-control"
+                           placeholder="np. Lelowicz">
+                </div>
+                <div class="col-12 col-md-6 col-lg-4">
+                    <label class="form-label"><i class="bi bi-envelope me-1"></i>E-mail</label>
+                    <input type="text" name="email" th:value="${filter.email}" class="form-control"
+                           placeholder="np. marek@example.com">
+                </div>
+                <div class="col-12 col-md-6 col-lg-4">
+                    <label class="form-label"><i class="bi bi-toggle-on me-1"></i>Aktywny</label>
+                    <select name="enabled" class="form-select">
+                        <option th:value="${null}" th:selected="${filter.enabled == null}">— dowolny —</option>
+                        <option th:value="true" th:selected="${filter.enabled == true}">Tak</option>
+                        <option th:value="false" th:selected="${filter.enabled == false}">Nie</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-6 col-lg-4">
+                    <label class="form-label"><i class="bi bi-grid-3x3-gap-fill me-1"></i>Rozmiar strony</label>
+                    <select name="size" class="form-select" onchange="this.form.submit()">
+                        <option th:value="1" th:selected="${size == 1}">1</option>
+                        <option th:value="20" th:selected="${size == 20}">20</option>
+                        <option th:value="50" th:selected="${size == 50}">50</option>
+                    </select>
+                </div>
+                <div class="col-12 d-flex gap-2">
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-funnel me-1"></i>Filtruj
+                    </button>
+                    <a class="btn btn-outline-secondary" th:href="@{/admin/users}">
+                        <i class="bi bi-arrow-clockwise me-1"></i>Resetuj
+                    </a>
+                </div>
+            </form>
+
+            <div class="table-responsive mt-3">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                    <tr>
+                        <th scope="col">
+                            <a th:href="@{/admin/users(page=1, size=${size}, sort='username', dir=${sortField=='username' && dir=='asc' ? 'desc' : 'asc'}, username=${filter.username}, firstName=${filter.firstName}, lastName=${filter.lastName}, email=${filter.email}, enabled=${filter.enabled})}"
+                               class="text-decoration-none">
+                                <i class="bi bi-person-badge me-1"></i>Nazwa użytkownika
+                                <i th:class="${sortField=='username' ? (dir=='asc' ? 'bi bi-caret-up-fill ms-1' : 'bi bi-caret-down-fill ms-1') : 'bi bi-arrow-down-up ms-1'}"></i>
+                            </a>
+                        </th>
+                        <th scope="col">
+                            <a th:href="@{/admin/users(page=1, size=${size}, sort='firstName', dir=${sortField=='firstName' && dir=='asc' ? 'desc' : 'asc'}, username=${filter.username}, firstName=${filter.firstName}, lastName=${filter.lastName}, email=${filter.email}, enabled=${filter.enabled})}"
+                               class="text-decoration-none">
+                                <i class="bi bi-person me-1"></i>Imię
+                                <i th:class="${sortField=='firstName' ? (dir=='asc' ? 'bi bi-caret-up-fill ms-1' : 'bi bi-caret-down-fill ms-1') : 'bi bi-arrow-down-up ms-1'}"></i>
+                            </a>
+                        </th>
+                        <th scope="col">
+                            <a th:href="@{/admin/users(page=1, size=${size}, sort='lastName', dir=${sortField=='lastName' && dir=='asc' ? 'desc' : 'asc'}, username=${filter.username}, firstName=${filter.firstName}, lastName=${filter.lastName}, email=${filter.email}, enabled=${filter.enabled})}"
+                               class="text-decoration-none">
+                                <i class="bi bi-person me-1"></i>Nazwisko
+                                <i th:class="${sortField=='lastName' ? (dir=='asc' ? 'bi bi-caret-up-fill ms-1' : 'bi bi-caret-down-fill ms-1') : 'bi bi-arrow-down-up ms-1'}"></i>
+                            </a>
+                        </th>
+                        <th scope="col">
+                            <a th:href="@{/admin/users(page=1, size=${size}, sort='email', dir=${sortField=='email' && dir=='asc' ? 'desc' : 'asc'}, username=${filter.username}, firstName=${filter.firstName}, lastName=${filter.lastName}, email=${filter.email}, enabled=${filter.enabled})}"
+                               class="text-decoration-none">
+                                <i class="bi bi-envelope me-1"></i>E-mail
+                                <i th:class="${sortField=='email' ? (dir=='asc' ? 'bi bi-caret-up-fill ms-1' : 'bi bi-caret-down-fill ms-1') : 'bi bi-arrow-down-up ms-1'}"></i>
+                            </a>
+                        </th>
+                        <th scope="col" style="width: 120px;">
+                            <a th:href="@{/admin/users(page=1, size=${size}, sort='enabled', dir=${sortField=='enabled' && dir=='asc' ? 'desc' : 'asc'}, username=${filter.username}, firstName=${filter.firstName}, lastName=${filter.lastName}, email=${filter.email}, enabled=${filter.enabled})}"
+                               class="text-decoration-none">
+                                <i class="bi bi-toggle-on me-1"></i>Aktywny
+                                <i th:class="${sortField=='enabled' ? (dir=='asc' ? 'bi bi-caret-up-fill ms-1' : 'bi bi-caret-down-fill ms-1') : 'bi bi-arrow-down-up ms-1'}"></i>
+                            </a>
+                        </th>
+                        <th scope="col" class="text-center" style="width: 220px;">
+                            <i class="bi bi-tools me-1"></i>Akcje
+                        </th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="u : ${page.content}">
+                        <td th:text="${u.username}">username</td>
+                        <td th:text="${u.firstName}">Marek</td>
+                        <td th:text="${u.lastName}">Lelowicz</td>
+                        <td>
+                            <i class="bi bi-envelope-open me-1 text-secondary"></i>
+                            <span th:text="${u.email}">email@example.com</span>
+                        </td>
+                        <td>
+              <span th:if="${u.enabled}" class="badge bg-success">
+                <i class="bi bi-check-circle me-1"></i>Tak
+              </span>
+                            <span th:if="${!u.enabled}" class="badge bg-secondary">
+                <i class="bi bi-x-circle me-1"></i>Nie
+              </span>
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a class="btn btn-outline-primary" th:href="@{/admin/users/{id}/edit(id=${u.id})}">
+                                    <i class="bi bi-pencil-square me-1"></i>Edytuj
+                                </a>
+                                <a class="btn btn-outline-info" th:href="@{/admin/users/{id}(id=${u.id})}">
+                                    <i class="bi bi-info-circle me-1"></i>Szczegóły
+                                </a>
+                                <a class="btn btn-outline-secondary" th:href="@{/admin/users/{id}/history(id=${u.id})}">
+                                    <i class="bi bi-clock-history me-1"></i>Historia
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:if="${page.totalElements == 0}">
+                        <td colspan="6" class="text-center text-muted py-4">
+                            <i class="bi bi-search me-1"></i>Brak wyników dla podanych kryteriów.
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <nav th:if="${page.totalPages > 1}">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item" th:classappend="${page.number == 0} ? ' disabled'">
+                        <a class="page-link"
+                           th:href="@{/admin/users(page=1, size=${size}, sort=${sortField}, dir=${dir}, username=${filter.username}, firstName=${filter.firstName}, lastName=${filter.lastName}, email=${filter.email}, enabled=${filter.enabled})}">
+                            <i class="bi bi-chevron-double-left me-1"></i>Pierwsza
+                        </a>
+                    </li>
+                    <li class="page-item" th:classappend="${page.number == 0} ? ' disabled'">
+                        <a class="page-link"
+                           th:href="@{/admin/users(page=${page.number}, size=${size}, sort=${sortField}, dir=${dir}, username=${filter.username}, firstName=${filter.firstName}, lastName=${filter.lastName}, email=${filter.email}, enabled=${filter.enabled})}">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item disabled" th:if="${hasLeftEllipsis}">
+                        <span class="page-link"><i class="bi bi-three-dots"></i></span>
+                    </li>
+                    <li class="page-item"
+                        th:each="pn : ${pageNumbers}"
+                        th:classappend="${pn == page.number + 1} ? ' active' : ''">
+                        <a class="page-link"
+                           th:text="${pn}"
+                           th:href="@{/users(page=${pn}, size=${size}, sort=${sortField}, dir=${dir},
+                      username=${filter.username}, firstName=${filter.firstName},
+                      lastName=${filter.lastName}, email=${filter.email},
+                      enabled=${filter.enabled})}">1</a>
+                    </li>
+
+                    <li class="page-item disabled" th:if="${hasRightEllipsis}">
+                        <span class="page-link"><i class="bi bi-three-dots"></i></span>
+                    </li>
+                    <li class="page-item" th:classappend="${page.number+1 == page.totalPages} ? ' disabled'">
+                        <a class="page-link"
+                           th:href="@{/admin/users(page=${page.number+2}, size=${size}, sort=${sortField}, dir=${dir}, username=${filter.username}, firstName=${filter.firstName}, lastName=${filter.lastName}, email=${filter.email}, enabled=${filter.enabled})}">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item" th:classappend="${page.number+1 == page.totalPages} ? ' disabled'">
+                        <a class="page-link"
+                           th:href="@{/admin/users(page=${page.totalPages}, size=${size}, sort=${sortField}, dir=${dir}, username=${filter.username}, firstName=${filter.firstName}, lastName=${filter.lastName}, email=${filter.email}, enabled=${filter.enabled})}">
+                            Ostatnia<i class="bi bi-chevron-double-right ms-1"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+</section>
+</body>
+</html>

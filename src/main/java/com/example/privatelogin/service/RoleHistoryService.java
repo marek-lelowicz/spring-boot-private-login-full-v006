@@ -28,26 +28,16 @@ import static org.springframework.util.StringUtils.hasText;
 public class RoleHistoryService {
     private final RoleRepository roleRepository;
     private final EntityManager em;
+    Map<String, String> m = Map.of("INSERT","ADD","UPDATE","MOD","DELETE", "DEL");
 
     public List<RoleRevisionDto> getRevisions(Long roleId, RoleHistoryFilter filter) {
         var revisions = roleRepository.findRevisions(roleId).getContent();
         AuditReader reader = AuditReaderFactory.get(em);
 
         List<RoleRevisionDto> mapped = revisions.stream().map(rev -> {
-
-
-           /* RevisionMetadata<> meta = rev.getMetadata();
-            String revTypeStr = null;
-            if (meta instanceof RevisionMetadata erm) {
-                var rt = erm.getRevisionType();        // enum
-                revTypeStr = (rt != null) ? rt.name() : null;
-            }
-            var entity = rev.getEntity();*/
-
-            RevisionMetadata<Long> meta = rev.getMetadata();
-            RevisionType rt = RevisionType.fromRepresentation(meta.getRevisionType());
-            String revTypeStr = (rt != null) ? rt.name() : null;
-
+            var  meta = rev.getMetadata();
+            RevisionMetadata.RevisionType rt = meta.getRevisionType();
+            String revTypeStr = (rt != null) ? rt.name() : "unknow";
             Long revNo = rev.getMetadata().getRevisionNumber().orElse(null);
             Instant instant = rev.getMetadata().getRevisionInstant().orElse(null);
             AuditRevision ar = (revNo != null) ? reader.findRevision(AuditRevision.class, revNo) : null;
@@ -60,7 +50,7 @@ public class RoleHistoryService {
                     .sessionId(ar != null ? ar.getSessionId() : null)
                     .ipAddress(ar != null ? ar.getIpAddress() : null)
                     .operationType(revTypeStr)
-                    .revisionType(revTypeStr)
+                    .revisionType(m.get(revTypeStr))
                     .name(entity != null ? entity.getName() : null)
                     .displayName(entity != null ? entity.getDisplayName() : null)
                     .active(entity != null && entity.isActive())
