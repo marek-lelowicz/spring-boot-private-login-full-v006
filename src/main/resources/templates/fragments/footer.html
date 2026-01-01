@@ -1,4 +1,71 @@
 
-<footer th:fragment="footer" class="text-center text-muted py-3" style="margin-left: var(--sidebar-width);">
-  <small>&copy; 2025 PrivateLogin</small>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body th:fragment="footer">
+
+<footer class="bg-light border-top py-3 mt-auto">
+    <div class="container d-flex flex-column flex-md-row align-items-center justify-content-between gap-2">
+
+        <!-- Logo Miasta Krakowa -->
+        @{/assets/img/krakow-logo.svg}
+
+        <!-- Nazwa + wersja aplikacji -->
+        <div class="text-muted small text-center">
+            <span class="fw-semibold" th:text="${appName}">Moduł administracyjny</span>
+            <span class="mx-1">•</span>
+            <span>Wersja</span>
+            <span class="fw-semibold" th:text="${appVersion}">5.0.0</span>
+        </div>
+
+        <!-- Copyright -->
+        <div class="text-muted small text-center text-md-end">
+            <span th:text="${currentYear}">2026</span>
+            <span>© Urząd Miasta Krakowa</span>
+        </div>
+
+    </div>
 </footer>
+
+</body>
+</html>
+
+
+<!--
+
+<body th:fragment="footer">
+<footer class="bg-light border-top py-3 mt-auto">
+    <div class="container d-flex flex-column flex-md-row align-items-center justify-content-between gap-2">
+
+        &lt;!&ndash; Lewa część: logo &ndash;&gt;
+        <a href="/assets/img/krakow-logo.svg"
+           alt="Logo Miasta Krakowa"
+           height="28"
+           class="me-2"
+           loading="lazy"
+           style="filter: grayscale(0%);">
+        </a>
+
+        &lt;!&ndash; Środek: nazwa i wersja aplikacji &ndash;&gt;
+        <div class="text-muted small text-center">
+            <span class="fw-semibold" th:text="${appName}">Moduł administracyjny</span>
+            <span class="mx-1">•</span>
+            <span>Wersja</span>
+            <span class="fw-semibold" th:text="${appVersion}">3.0.1</span>
+        </div>
+
+        &lt;!&ndash; Prawa część: prawa autorskie &ndash;&gt;
+        <div class="text-muted small text-center text-md-end">
+            <span th:text="${currentYear}">2026</span>
+            <span>© Urząd Miasta Krakowa</span>
+        </div>
+
+    </div>
+</footer>
+
+</body>
+</html>
+-->
+
+<!--<footer th:fragment="footer" class="text-center text-muted py-3" style="margin-left: var(&#45;&#45;sidebar-width);">
+  <small>&copy; 2025 PrivateLogin</small>
+</footer>-->

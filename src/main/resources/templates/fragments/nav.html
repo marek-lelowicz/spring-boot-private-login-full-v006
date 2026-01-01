@@ -1,12 +1,205 @@
 
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="https://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<!-- Belka główna (fragment do wstawiania w layout) -->
 <nav th:fragment="nav" class="navbar navbar-expand navbar-dark bg-primary fixed-top">
+    <div class="container-fluid">
+
+        <!-- Toggle bocznego menu -->
+        <button id="sidebarToggle"
+                class="btn btn-outline-light btn-sm me-2"
+                type="button"
+                title="Pokaż/Ukryj menu boczne">
+            <i class="bi bi-list"></i>
+        </button>
+
+        <!-- Logo / nazwa -->
+        <a class="navbar-brand brand-logo" th:href="@{/}">
+            <i class="bi bi-shield-lock"></i>
+            <span>Moduł administracyjny</span>
+        </a>
+
+        <!-- Prawa strona belki -->
+        <div class="ms-auto d-flex align-items-center gap-3">
+
+            <!-- Link do strefy chronionej -->
+            <a class="btn btn-outline-light btn-sm" th:href="@{/secure}" title="Strefa chroniona">
+                <i class="bi bi-lock"></i> Secure
+            </a>
+
+            <!-- Sekcja: zalogowany -->
+            <div class="d-flex align-items-center gap-3" sec:authorize="isAuthenticated()">
+
+                <!-- Dane użytkownika: imię + nazwisko (jeśli są), w przeciwnym razie username -->
+                <div class="d-flex align-items-center gap-2 text-light">
+                    <i class="bi bi-person-circle"></i>
+
+                    <!-- Imię/Nazwisko z principal -->
+                    <span class="small" th:if="${#authentication.principal != null}">
+            <strong th:if="${#authentication.principal?.firstName != null}"
+                    th:text="${#authentication.principal.firstName}">Imię</strong>
+            <strong th:if="${#authentication.principal?.lastName != null}"
+                    th:text="${#authentication.principal.lastName}">Nazwisko</strong>
+          </span>
+
+                    <!-- Fallback do username, gdy brak imienia/nazwiska -->
+                    <span class="small"
+                          th:if="${#authentication.principal == null
+                        or (#authentication.principal?.firstName == null
+                            and #authentication.principal?.lastName == null)}">
+            <strong sec:authentication="name">username</strong>
+          </span>
+                </div>
+
+                <!-- Role jako badges (mapowanie nazw ról na klasy kolorów) -->
+                <div class="d-flex align-items-center flex-wrap">
+          <span th:each="a : ${#authentication.authorities}"
+                th:with="
+                  roleName=${a.authority},
+                  badgeClass=${
+                    roleName == 'ROLE_ADMIN'   ? 'bg-warning text-dark' :
+                    (roleName == 'ROLE_MANAGER'? 'bg-primary' :
+                    (roleName == 'ROLE_USER'   ? 'bg-info text-dark' :
+                                                 'bg-secondary'))
+                  }
+                "
+                class="badge me-1"
+                th:classappend="${badgeClass}"
+                th:text="${roleName}">
+            ROLE_X
+          </span>
+                </div>
+
+                <!-- Link do profilu (opcjonalny) jeśli masz id w principal -->
+                <a class="btn btn-outline-light btn-sm"
+                   th:if="${#authentication.principal?.id != null}"
+                   th:href="@{/admin/users/{id}(id=${#authentication.principal.id})}">
+                    <i class="bi bi-info-circle"></i> Profil
+                </a>
+
+                <!-- Logout: POST /logout z CSRF -->
+                <form th:action="@{/logout}" method="post" class="m-0 p-0 d-inline">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <button type="submit" class="btn btn-light btn-sm" title="Wyloguj">
+                        <i class="bi bi-box-arrow-right"></i> Logout
+                    </button>
+                </form>
+            </div>
+
+            <!-- Sekcja: niezalogowany -->
+            <div class="d-flex align-items-center gap-2" sec:authorize="isAnonymous()">
+                <a class="btn btn-outline-light btn-sm" th:href="@{/login}" title="Logowanie">
+                    <i class="bi bi-box-arrow-in-right"></i> Login
+                </a>
+            </div>
+
+        </div>
+    </div>
+</nav>
+
+</body>
+</html>
+
+
+
+<!--<nav th:fragment="nav" class="navbar navbar-expand navbar-dark bg-primary fixed-top"
+     xmlns:sec="http://www.w3.org/1999/xhtml">
+    <div class="container-fluid">
+
+        &lt;!&ndash; Toggle bocznego menu &ndash;&gt;
+        <button id="sidebarToggle"
+                class="btn btn-outline-light btn-sm me-2"
+                type="button"
+                title="Pokaż/Ukryj menu boczne">
+            <i class="bi bi-list"></i>
+        </button>
+
+        &lt;!&ndash; Logo / nazwa &ndash;&gt;
+        <a class="navbar-brand brand-logo" href="/">
+            <i class="bi bi-shield-lock"></i>
+            <span>Moduł administracyjny</span>
+        </a>
+
+        &lt;!&ndash; Prawa strona belki &ndash;&gt;
+        <div class="ms-auto d-flex align-items-center gap-2">
+
+            &lt;!&ndash; Link do strefy chronionej zawsze dostępny &ndash;&gt;
+            <a class="btn btn-outline-light btn-sm"
+               href="/secure"
+               title="Strefa chroniona">
+                <i class="bi bi-lock"></i> Secure
+            </a>
+
+            &lt;!&ndash; Sekcja: użytkownik zalogowany &ndash;&gt;
+            <div class="d-flex align-items-center gap-2"
+                 sec:authorize="isAuthenticated()">
+
+                &lt;!&ndash; Nazwa użytkownika + rola/role &ndash;&gt;
+                <div class="text-light small d-flex align-items-center gap-2">
+                    <i class="bi bi-person-circle"></i>
+                    <span>
+            &lt;!&ndash; nazwa zalogowanego &ndash;&gt;
+            <strong sec:authentication="name">username</strong>
+                        &lt;!&ndash; role jako badges (opcjonalnie) &ndash;&gt;
+            <span class="ms-1"
+                  sec:authorize="hasRole('ADMIN')">
+              <span class="badge bg-warning text-dark">
+                <i class="bi bi-shield-check me-1"></i>ADMIN
+              </span>
+            </span>
+            <span class="ms-1"
+                  sec:authorize="hasRole('USER')">
+              <span class="badge bg-info text-dark">
+                <i class="bi bi-person-badge me-1"></i>USER
+              </span>
+            </span>
+                        &lt;!&ndash; Możesz dodać kolejne hasRole(...) dla innych ról &ndash;&gt;
+          </span>
+                </div>
+
+                &lt;!&ndash; Link do profilu/strony użytkownika (opcjonalnie) &ndash;&gt;
+                <a class="btn btn-outline-light btn-sm"
+                   th:href="@{/admin/users/{id}(id=${#authentication.principal?.id})}"
+                   title="Szczegóły użytkownika"
+                   sec:authorize="hasAuthority('USER')">
+                    <i class="bi bi-info-circle"></i> Profil
+                </a>
+
+                &lt;!&ndash; Logout: POST /logout (z CSRF) &ndash;&gt;
+                <form th:action="@{/logout}" method="post" class="d-inline">
+                    <button type="submit"
+                            class="btn btn-light btn-sm"
+                            title="Wyloguj">
+                        <i class="bi bi-box-arrow-right"></i> Logout
+                    </button>
+                </form>
+            </div>
+
+            &lt;!&ndash; Sekcja: użytkownik niezalogowany &ndash;&gt;
+            <div class="d-flex align-items-center gap-2"
+                 sec:authorize="isAnonymous()">
+                <a class="btn btn-outline-light btn-sm"
+                   href="/login"
+                   title="Logowanie">
+                    <i class="bi bi-box-arrow-in-right"></i> Login
+                </a>
+            </div>
+
+        </div>
+    </div>
+</nav>-->
+
+<!--<nav th:fragment="nav" class="navbar navbar-expand navbar-dark bg-primary fixed-top">
   <div class="container-fluid">
     <button id="sidebarToggle" class="btn btn-outline-light btn-sm me-2" type="button" title="Pokaż/Ukryj menu boczne">
       <i class="bi bi-list"></i>
     </button>
     <a class="navbar-brand brand-logo" href="/">
       <i class="bi bi-shield-lock"></i>
-      <span>PrivateLogin</span>
+      <span>Moduł administracyjny</span>
     </a>
     <div class="ms-auto d-flex align-items-center gap-2">
       <a class="btn btn-outline-light btn-sm" href="/secure" title="Strefa chroniona">
@@ -17,4 +210,4 @@
       </a>
     </div>
   </div>
-</nav>
+</nav>-->

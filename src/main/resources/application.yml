@@ -32,5 +32,10 @@ security:
       - ::1/128
       - fc00::/7
 
+
+app:
+  name: Moduł administracyjny
+  version: 3.0.1
+
 #spring.h2.console.enabled: true
 #spring.h2.console.path: /h2-console
