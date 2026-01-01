@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{fragments/layout}">
+<head><title>Historia rewizji — wszyscy użytkownicy</title></head>
+<body>
+<section layout:fragment="content">
+<div class="card shadow-sm">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Historia rewizji — wszyscy użytkownicy</h5>
+    <a class="btn btn-outline-secondary btn-sm" th:href="@{/admin/users}"><i class="bi bi-arrow-left me-1"></i>Powrót</a>
+  </div>
+  <div class="card-body">
+    <form class="row g-3" method="get" th:action="@{/admin/users/history}">
+      <div class="col-md-3">
+        <label class="form-label"><i class="bi bi-person-badge me-1"></i>Nazwa użytkownika</label>
+        <input type="text" name="username" th:value="${filter.username}" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label"><i class="bi bi-person me-1"></i>Imię</label>
+        <input type="text" name="firstName" th:value="${filter.firstName}" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label"><i class="bi bi-person me-1"></i>Nazwisko</label>
+        <input type="text" name="lastName" th:value="${filter.lastName}" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label"><i class="bi bi-envelope me-1"></i>E-mail</label>
+        <input type="text" name="email" th:value="${filter.email}" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label"><i class="bi bi-toggle-on me-1"></i>Aktywny</label>
+        <select name="enabled" class="form-select">
+          <option th:value="${null}" th:selected="${filter.enabled == null}">— dowolny —</option>
+          <option th:value="true" th:selected="${filter.enabled == true}">Tak</option>
+          <option th:value="false" th:selected="${filter.enabled == false}">Nie</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label"><i class="bi bi-sort-alpha-down-alt me-1"></i>Sortowanie</label>
+        <select name="sort" class="form-select">
+          <option value="revTimestamp" th:selected="${sortField=='revTimestamp'}">Data rewizji</option>
+          <option value="revisionId" th:selected="${sortField=='revisionId'}">ID rewizji</option>
+          <option value="username" th:selected="${sortField=='username'}">Nazwa użytk.</option>
+          <option value="email" th:selected="${sortField=='email'}">E-mail</option>
+          <option value="auditor" th:selected="${sortField=='auditor'}">Audytor</option>
+          <option value="ipAddress" th:selected="${sortField=='ipAddress'}">IP</option>
+          <option value="sessionId" th:selected="${sortField=='sessionId'}">Sesja</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label"><i class="bi bi-arrow-down-up me-1"></i>Kierunek</label>
+        <select name="dir" class="form-select">
+          <option value="asc" th:selected="${dir=='asc'}">Rosnąco</option>
+          <option value="desc" th:selected="${dir=='desc'}">Malejąco</option>
+        </select>
+      </div>
+      <div class="col-12 d-flex gap-2">
+        <button type="submit" class="btn btn-success"><i class="bi bi-funnel me-1"></i>Filtruj</button>
+        <a class="btn btn-outline-secondary" th:href="@{/admin/users/history}"><i class="bi bi-arrow-clockwise me-1"></i>Resetuj</a>
+      </div>
+    </form>
+
+    <div class="table-responsive mt-3">
+      <table class="table table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th><i class="bi bi-person-badge me-1"></i>Nazwa użytkownika</th>
+            <th><i class="bi bi-person me-1"></i>Imię</th>
+            <th><i class="bi bi-person me-1"></i>Nazwisko</th>
+            <th><i class="bi bi-envelope me-1"></i>E-mail</th>
+            <th><i class="bi bi-toggle-on me-1"></i>Aktywny</th>
+            <th><i class="bi bi-upc-scan me-1"></i>ID rew.</th>
+            <th><i class="bi bi-calendar-event me-1"></i>Data rewizji</th>
+            <th><i class="bi bi-person-check me-1"></i>Audytor</th>
+            <th><i class="bi bi-wifi me-1"></i>IP</th>
+            <th><i class="bi bi-hdd-network me-1"></i>Sesja</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="r : ${page.content}">
+            <td th:text="${r.username}">username</td>
+            <td th:text="${r.firstName}">Imię</td>
+            <td th:text="${r.lastName}">Nazwisko</td>
+            <td th:text="${r.email}">email</td>
+            <td>
+              <span th:if="${r.enabled}" class="badge bg-success">Tak</span>
+              <span th:if="${!r.enabled}" class="badge bg-secondary">Nie</span>
+            </td>
+            <td th:text="${r.revisionId}">1</td>
+            <td th:text="${T(com.example.privatelogin.service.AuditService).formatTs(r.revTimestamp)}">2026-01-01 12:00:00</td>
+            <td th:text="${r.auditor}">audytor</td>
+            <td th:text="${r.ipAddress}">127.0.0.1</td>
+            <td th:text="${r.sessionId}">ABC123</td>
+          </tr>
+          <tr th:if="${page.totalElements == 0}">
+            <td colspan="10" class="text-center text-muted py-4"><i class="bi bi-search me-1"></i>Brak wyników.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <nav th:if="${page.totalPages > 1}">
+      <ul class="pagination justify-content-center">
+        <li class="page-item" th:classappend="${page.number == 0} ? ' disabled' : ''">
+          <a class="page-link" th:href="@{/admin/users/history(page=1, size=${size}, sort=${sortField}, dir=${dir}, username=${filter.username}, firstName=${filter.firstName}, lastName=${filter.lastName}, email=${filter.email}, enabled=${filter.enabled})}">
+            <i class="bi bi-chevron-double-left me-1"></i>Pierwsza
+          </a>
+        </li>
+        <li class="page-item" th:classappend="${page.number == 0} ? ' disabled' : ''">
+          <a class="page-link" th:href="@{/admin/users/history(page=${page.number}, size=${size}, sort=${sortField}, dir=${dir}, username=${filter.username}, firstName=${filter.firstName}, lastName=${filter.lastName}, email=${filter.email}, enabled=${filter.enabled})}">
+            <i class="bi bi-chevron-left"></i>
+          </a>
+        </li>
+        <li class="page-item disabled" th:if="${hasLeftEllipsis}"><span class="page-link"><i class="bi bi-three-dots"></i></span></li>
+        <li class="page-item" th:each="pn : ${pageNumbers}" th:classappend="${pn == page.number + 1} ? ' active' : ''">
+          <a class="page-link" th:text="${pn}" th:href="@{/admin/users/history(page=${pn}, size=${size}, sort=${sortField}, dir=${dir}, username=${filter.username}, firstName=${filter.firstName}, lastName=${filter.lastName}, email=${filter.email}, enabled=${filter.enabled})}">1</a>
+        </li>
+        <li class="page-item disabled" th:if="${hasRightEllipsis}"><span class="page-link"><i class="bi bi-three-dots"></i></span></li>
+        <li class="page-item" th:classappend="${page.number+1 == page.totalPages} ? ' disabled' : ''">
+          <a class="page-link" th:href="@{/admin/users/history(page=${page.number+2}, size=${size}, sort=${sortField}, dir=${dir}, username=${filter.username}, firstName=${filter.firstName}, lastName=${filter.lastName}, email=${filter.email}, enabled=${filter.enabled})}">
+            <i class="bi bi-chevron-right"></i>
+          </a>
+        </li>
+        <li class="page-item" th:classappend="${page.number+1 == page.totalPages} ? ' disabled' : ''">
+          <a class="page-link" th:href="@{/admin/users/history(page=${page.totalPages}, size=${size}, sort=${sortField}, dir=${dir}, username=${filter.username}, firstName=${filter.firstName}, lastName=${filter.lastName}, email=${filter.email}, enabled=${filter.enabled})}">
+            Ostatnia<i class="bi bi-chevron-double-right ms-1"></i>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</div>
+</section>
+</body>
+</html>

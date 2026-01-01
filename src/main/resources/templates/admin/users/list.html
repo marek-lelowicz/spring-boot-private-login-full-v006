@@ -175,7 +175,7 @@
                         th:classappend="${pn == page.number + 1} ? ' active' : ''">
                         <a class="page-link"
                            th:text="${pn}"
-                           th:href="@{/users(page=${pn}, size=${size}, sort=${sortField}, dir=${dir},
+                           th:href="@{/admin/users(page=${pn}, size=${size}, sort=${sortField}, dir=${dir},
                       username=${filter.username}, firstName=${filter.firstName},
                       lastName=${filter.lastName}, email=${filter.email},
                       enabled=${filter.enabled})}">1</a>

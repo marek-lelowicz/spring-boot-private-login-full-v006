@@ -26,39 +26,5 @@ public class CustomRevisionListener implements RevisionListener {
         rev.setSessionId(SessionIdHolder.get());
         rev.setIpAddress(IpHolder.get());
 
-       /* if (types.isEmpty()) {
-            rev.setOperationType(null);
-            rev.setRevisionType(null);
-        } else if (types.size() == 1) {
-            RevisionType t = types.iterator().next();
-            rev.setRevisionType(mapRevisionType(t));
-            rev.setOperationType(mapOperationType(t));
-        } else {
-            rev.setRevisionType(null);
-            rev.setOperationType("MIXED");
-        }
-        types.clear();
-    }*/
-
-    /*private String mapRevisionType(RevisionType t) {
-        return switch (t) {
-            case ADD -> "ADD";
-            case MOD -> "MOD";
-            case DEL -> "DEL";
-        };
-    }
-
-    private String mapOperationType(RevisionType t) {
-        return switch (t) {
-            case ADD -> "INSERT";
-            case MOD -> "UPDATE";
-            case DEL -> "DELETE";
-        };
-    }*/
-
-    /*@Override
-    public void entityChanged(Class aClass, String s, Object o, RevisionType revisionType, Object o1) {
-        types.add(revisionType);
-    }*/
     }
 }

@@ -62,11 +62,12 @@ public class AppUser  extends BaseEntity implements UserDetails {
     private boolean accountNonExpired = true;
     private boolean credentialsNonExpired = true;
 
-    @NotAudited // zazwyczaj wyłączamy audyt kolekcji ról, ale możesz to usunąć jeśli chcesz śledzić zmiany przypisań
+    // zazwyczaj wyłączamy audyt kolekcji ról, ale możesz to usunąć jeśli chcesz śledzić zmiany przypisań
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(name = "user_roles",
         joinColumns = @JoinColumn(name = "user_id"),
         inverseJoinColumns = @JoinColumn(name = "role_id"))
+    @Audited
     private Set<Role> roles = new HashSet<>();
 
     @Override
