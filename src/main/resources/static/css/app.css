@@ -2,9 +2,11 @@
 :root { --sidebar-width: 260px; }
 body { overflow-x: hidden; }
 
-body { padding-top: 56px; }/**/
-main#content { flex: 1 0 auto; } /**/
-footer { flex-shrink: 0; } /*stick*/
+/* Belka fixed-top => kompensacja */
+body { padding-top: 56px; }
+/* Sticky footer via flex layout */
+main#content { flex: 1 0 auto; }
+footer { flex-shrink: 0; }
 
 
 .app-init .sidebar, .app-init .content { visibility: hidden; }

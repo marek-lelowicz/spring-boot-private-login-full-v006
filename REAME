@@ -1,0 +1,16 @@
+
+mvn spring-boot:run
+
+# Raporty aktywnych (z filtrami):
+# http://localhost:8080/admin/users/reports
+# http://localhost:8080/admin/users/report/active.csv?roles=ROLE_ADMIN&roles=ROLE_USER&from=2025-01-01&to=2025-12-31
+# http://localhost:8080/admin/users/report/active.xlsx?roles=ROLE_MANAGER
+
+# Historia ról (Envers):
+# http://localhost:8080/admin/users/report/history-roles.csv?roles=ROLE_ADMIN&from=2025-01-01&to=2025-12-31
+# http://localhost:8080/admin/users/report/history-roles.xlsx?roles=ROLE_USER&roles=ROLE_MANAGER&from=2025-01-01&to=2025-12-31
+
+# Widoki:
+# http://localhost:8080/admin/users
+# http://localhost:8080/admin/users/history
+# http://localhost:8080/admin/users/{id}/history

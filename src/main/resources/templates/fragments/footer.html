@@ -1,33 +1,23 @@
 
-<!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
 <body th:fragment="footer">
-
 <footer class="bg-light border-top py-3 mt-auto">
     <div class="container d-flex flex-column flex-md-row align-items-center justify-content-between gap-2">
-
-        <!-- Logo Miasta Krakowa -->
-        @{/assets/img/krakow-logo.svg}
-
-        <!-- Nazwa + wersja aplikacji -->
+        <img th:src="@{/assets/img/krakow-logo.svg}" alt="Logo Miasta Krakowa" height="28" class="me-2" loading="lazy" />
         <div class="text-muted small text-center">
             <span class="fw-semibold" th:text="${appName}">Moduł administracyjny</span>
             <span class="mx-1">•</span>
             <span>Wersja</span>
-            <span class="fw-semibold" th:text="${appVersion}">5.0.0</span>
+            <span class="fw-semibold" th:text="${appVersion}">5.1.0</span>
         </div>
-
-        <!-- Copyright -->
         <div class="text-muted small text-center text-md-end">
             <span th:text="${currentYear}">2026</span>
             <span>© Urząd Miasta Krakowa</span>
         </div>
-
     </div>
 </footer>
-
 </body>
-</html>
+
+
 
 
 <!--

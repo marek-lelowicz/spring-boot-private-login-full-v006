@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.history.RevisionRepository;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface AppUserRepository extends JpaRepository<AppUser, Long>, RevisionRepository<AppUser, Long, Long> , JpaSpecificationExecutor<AppUser> {
@@ -20,6 +21,8 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long>, Revisio
     boolean existsByUsernameAndIdNot(String username, Long id);
 
     boolean existsByEmailAndIdNot(String email, Long id);
+
+    List<AppUser> findByEnabledTrue();
 
 
     @Query(value = """

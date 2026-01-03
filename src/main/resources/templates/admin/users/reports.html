@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{fragments/layout}">
+<head><title>Raporty — Aktywne konta</title></head>
+<body><section layout:fragment="content">
+<div class="card shadow-sm">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h5 class="mb-0"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Raport — Aktywne konta</h5>
+    <a class="btn btn-outline-secondary btn-sm" th:href="@{/admin/users}"><i class="bi bi-arrow-left me-1"></i>Powrót</a>
+  </div>
+  <div class="card-body">
+    <form class="row g-3" method="get" th:action="@{/admin/users/reports}">
+      <div class="col-md-4">
+        <label class="form-label"><i class="bi bi-collection me-1"></i>Role</label>
+        <select name="roles" class="form-select" multiple size="6">
+          <option th:each="r : ${allRoles}" th:value="${r.name}" th:text="${r.name}" th:selected="${roles != null and roles.contains(r.name)}"></option>
+        </select>
+        <div class="form-text">Przytrzymaj Ctrl lub Shift, aby wybrać wiele ról.</div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label"><i class="bi bi-calendar-date me-1"></i>Data od</label>
+        <input type="date" name="from" th:value="${from}" class="form-control">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label"><i class="bi bi-calendar-date me-1"></i>Data do</label>
+        <input type="date" name="to" th:value="${to}" class="form-control">
+      </div>
+      <div class="col-12 d-flex gap-2">
+        <button class="btn btn-success" type="submit"><i class="bi bi-funnel me-1"></i> Filtruj</button>
+        <a class="btn btn-outline-secondary" th:href="@{/admin/users/reports}"><i class="bi bi-arrow-clockwise me-1"></i> Resetuj</a>
+      </div>
+    </form>
+
+    <hr/>
+    <div class="d-flex flex-wrap gap-2">
+
+
+        <!-- 1) CSV: aktywne konta -->
+        <!-- Gdy brak ról -->
+        <a class="btn btn-outline-dark"
+           th:if="${roles == null or #lists.isEmpty(roles)}"
+           th:href="@{/admin/users/report/active.csv(from=${from}, to=${to})}">
+            <i class="bi bi-download me-1"></i> Pobierz CSV (aktywne)
+        </a>
+        <!-- Gdy są role -->
+        <a class="btn btn-outline-dark"
+           th:if="${roles != null and !#lists.isEmpty(roles)}"
+           th:href="@{/admin/users/report/active.csv(roles=${roles}, from=${from}, to=${to})}">
+            <i class="bi bi-download me-1"></i> Pobierz CSV (aktywne)
+        </a>
+
+        <!-- 2) XLSX: aktywne konta -->
+        <!-- Gdy brak ról -->
+        <a class="btn btn-outline-dark"
+           th:if="${roles == null or #lists.isEmpty(roles)}"
+           th:href="@{/admin/users/report/active.xlsx(from=${from}, to=${to})}">
+            <i class="bi bi-download me-1"></i> Pobierz Excel (aktywne)
+        </a>
+        <!-- Gdy są role -->
+        <a class="btn btn-outline-dark"
+           th:if="${roles != null and !#lists.isEmpty(roles)}"
+           th:href="@{/admin/users/report/active.xlsx(roles=${roles}, from=${from}, to=${to})}">
+            <i class="bi bi-download me-1"></i> Pobierz Excel (aktywne)
+        </a>
+
+        <!-- 3) CSV: historia ról (Envers) -->
+        <!-- Gdy brak ról -->
+        <a class="btn btn-outline-primary"
+           th:if="${roles == null or #lists.isEmpty(roles)}"
+           th:href="@{/admin/users/report/history-roles.csv(from=${from}, to=${to})}">
+            <i class="bi bi-download me-1"></i> Historia ról (CSV)
+        </a>
+        <!-- Gdy są role -->
+        <a class="btn btn-outline-primary"
+           th:if="${roles != null and !#lists.isEmpty(roles)}"
+           th:href="@{/admin/users/report/history-roles.csv(roles=${roles}, from=${from}, to=${to})}">
+            <i class="bi bi-download me-1"></i> Historia ról (CSV)
+        </a>
+
+        <!-- 4) XLSX: historia ról (Envers) -->
+        <!-- Gdy brak ról -->
+        <a class="btn btn-outline-primary"
+           th:if="${roles == null or #lists.isEmpty(roles)}"
+           th:href="@{/admin/users/report/history-roles.xlsx(from=${from}, to=${to})}">
+            <i class="bi bi-download me-1"></i> Historia ról (Excel)
+        </a>
+        <!-- Gdy są role -->
+        <a class="btn btn-outline-primary"
+           th:if="${roles != null and !#lists.isEmpty(roles)}"
+           th:href="@{/admin/users/report/history-roles.xlsx(roles=${roles}, from=${from}, to=${to})}">
+            <i class="bi bi-download me-1"></i> Historia ról (Excel)
+        </a>
+
+        </div>
+
+    </div>
+  </div>
+</div>
+</section></body></html>
