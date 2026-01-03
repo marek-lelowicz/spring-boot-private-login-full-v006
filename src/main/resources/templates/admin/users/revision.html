@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}">
+<head><title>Szczegóły rewizji — AppUser</title></head>
+<body>
+<section layout:fragment="content">
+    <nav aria-label="breadcrumb" class="mb-2">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a th:href="@{/}"><i class="bi bi-house"></i> Start</a>
+            </li>
+            <li class="breadcrumb-item">
+                <a th:href="@{/admin/users/history}"><i class="bi bi-clock-history"></i> Historia rewizji</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">
+                <i class="bi bi-upc-scan"></i> Rewizja
+                <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis ms-1"
+                      th:text="${det.revisionId}">0</span>
+                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis ms-2">
+          <i class="bi bi-calendar-event me-1"></i>
+          <span th:text="${T(com.example.privatelogin.service.AuditService).formatTs(det.revTimestamp)}"></span>
+        </span>
+            </li>
+        </ol>
+    </nav>
+    <!-- Toolbar z przyciskami: Powrót  -->
+    <div class="d-flex justify-content-end align-items-center gap-2 mb-2">
+        <a th:href="@{/admin/users/history}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Powrót
+        </a>
+    </div>
+    <div class="d-flex align-items-center gap-2 mb-3" id="btn-prev-next">
+        <a class="btn btn-outline-secondary btn-sm"
+           th:href="@{/admin/users/{id}/revision/{rev}(id=${user.id},rev=${det.prevRevisionId},changedOnly=${changedOnly})}"
+           th:classappend="${det.prevRevisionId == null}? ' disabled' : ''">
+            <i class="bi bi-skip-backward-fill me-1"></i> Rewizja poprzednia
+        </a>
+
+        <a class="btn btn-outline-secondary btn-sm"
+           th:href="@{/admin/users/{id}/revision/{rev}(id=${user.id},rev=${det.nextRevisionId},changedOnly=${changedOnly})}"
+           th:classappend="${det.nextRevisionId == null}? ' disabled' : ''">
+            <i class="bi bi-skip-forward-fill me-1"></i> Rewizja następna
+        </a>
+
+        <form class="d-inline-flex align-items-center ms-3" method="get"
+              th:action="@{/admin/users/{id}/revision/{rev}(id=${user.id},rev=${det.revisionId})}">
+            <label class="me-2 text-muted small">
+                <i class="bi bi-hash me-1"></i>Numer rewizji:
+            </label>
+            <input type="number" class="form-control form-control-sm me-2"
+                   name="rev" th:value="${det.revisionId}" min="1">
+            <input type="hidden" name="changedOnly" th:value="${changedOnly}">
+            <button class="btn btn-outline-primary btn-sm" type="submit">
+                <i class="bi bi-arrow-right-circle me-1"></i> Przejdź
+            </button>
+        </form>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-list-ul me-2"></i>Atrybuty w tej rewizji</span>
+            <form method="get" th:action="@{/admin/users/{id}/revision/{rev}(id=${user.id},rev=${det.revisionId})}"
+                  class="d-flex align-items-center gap-2">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" name="changedOnly" th:checked="${changedOnly}">
+                    <label class="form-check-label"><i class="bi bi-funnel me-1"></i>Ukryj niezmienione</label>
+                </div>
+                <button class="btn btn-outline-secondary btn-sm" type="submit"><i
+                        class="bi bi-arrow-clockwise me-1"></i>Odśwież
+                </button>
+                <!--        <a class="btn btn-outline-dark btn-sm" th:href="@{/admin/users/{id}/revision/{rev}/export.pdf(id=${user.id},rev=${det.revisionId},changedOnly=${changedOnly})}"><i class="bi bi-file-earmark-pdf me-1"></i> PDF</a>-->
+                <a class="btn btn-outline-dark btn-sm"
+                   th:href="@{/admin/users/{id}/revision/{rev}/export.xlsx(id=${user.id},rev=${det.revisionId},changedOnly=${changedOnly})}"><i
+                        class="bi bi-file-earmark-spreadsheet me-1"></i> Excel</a>
+            </form>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                    <tr>
+                        <th><i class="bi bi-pencil-square me-1"></i>Atrybut</th>
+                        <th><i class="bi bi-arrow-left me-1"></i>Stara wartość</th>
+                        <th><i class="bi bi-arrow-right me-1"></i>Nowa wartość</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="a : ${det.attributes}" th:if="${!changedOnly or a.changed}">
+                        <td th:text="${a.name}">Atrybut</td>
+                        <td th:text="${a.oldVal}">stara</td>
+                        <td th:text="${a.newVal}"
+                            th:classappend="${a.changed} ? ' bg-warning-subtle text-dark fw-semibold' : ''">nowa
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(det.attributes)}">
+                        <td colspan="3" class="text-center text-muted py-4"><i class="bi bi-search me-1"></i>Brak
+                            danych.
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header"><i class="bi bi-collection me-2"></i>Role w tej rewizji</div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <h6 class="text-muted"><i class="bi bi-dash-circle me-1"></i>Role poprzednie</h6>
+                    <div>
+            <span th:each="r : ${det.rolesOld}"
+                  class="badge me-1"
+                  th:if="${!changedOnly or !#lists.contains(det.rolesNew, r)}"
+                  th:classappend="${!#lists.contains(det.rolesNew, r)} ? ' bg-danger' : ' bg-secondary'">
+              <i class="bi me-1"
+                 th:classappend="${!#lists.contains(det.rolesNew, r)} ? ' bi-dash-circle' : ' bi-dot'"></i>
+              <span th:text="${r}">OLD</span>
+            </span>
+                        <span th:if="${#lists.isEmpty(det.rolesOld)}" class="text-muted">brak</span>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <h6 class="text-muted"><i class="bi bi-plus-circle me-1"></i>Role bieżące</h6>
+                    <div>
+
+            <span th:each="r : ${det.rolesNew}"
+                  class="badge me-1"
+                  th:if="${!changedOnly or !#lists.contains(det.rolesOld, r)}"
+                  th:classappend="${!#lists.contains(det.rolesOld, r)} ? ' bg-success' : ' bg-info text-dark'">
+              <i class="bi me-1"
+                 th:classappend="${!#lists.contains(det.rolesOld, r)} ? ' bi-plus-circle' : ' bi-dot'"></i>
+              <span th:text="${r}">NEW</span>
+            </span>
+
+                        <span th:if="${#lists.isEmpty(det.rolesNew)}" class="text-muted">brak</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

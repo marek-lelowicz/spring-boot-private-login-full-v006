@@ -77,19 +77,24 @@
         </thead>
         <tbody>
           <tr th:each="r : ${page.content}">
-            <td th:text="${r.username}">username</td>
-            <td th:text="${r.firstName}">Imię</td>
-            <td th:text="${r.lastName}">Nazwisko</td>
-            <td th:text="${r.email}">email</td>
+            <td th:text="${r.username}"></td>
+            <td th:text="${r.firstName}"></td>
+            <td th:text="${r.lastName}"></td>
+            <td th:text="${r.email}"></td>
             <td>
               <span th:if="${r.enabled}" class="badge bg-success">Tak</span>
               <span th:if="${!r.enabled}" class="badge bg-secondary">Nie</span>
             </td>
-            <td th:text="${r.revisionId}">1</td>
-            <td th:text="${T(com.example.privatelogin.service.AuditService).formatTs(r.revTimestamp)}">2026-01-01 12:00:00</td>
-            <td th:text="${r.auditor}">audytor</td>
-            <td th:text="${r.ipAddress}">127.0.0.1</td>
-            <td th:text="${r.sessionId}">ABC123</td>
+              <!-- <td th:text="${r.revisionId}"></td>-->
+              <td>
+                  <a th:href="@{/admin/users/{id}/revision/{rev}(id=${r.userId}, rev=${r.revisionId})}">
+                  <i class="bi bi-upc-scan me-1"></i><span th:text="${r.revisionId}"></span>
+                  </a>
+              </td>
+              <td th:text="${T(com.example.privatelogin.service.AuditService).formatTs(r.revTimestamp)}"></td>
+            <td th:text="${r.auditor}"></td>
+            <td th:text="${r.ipAddress}"></td>
+            <td th:text="${r.sessionId}"></td>
           </tr>
           <tr th:if="${page.totalElements == 0}">
             <td colspan="10" class="text-center text-muted py-4"><i class="bi bi-search me-1"></i>Brak wyników.</td>

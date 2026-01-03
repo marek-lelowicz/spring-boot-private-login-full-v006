@@ -9,6 +9,7 @@ import com.example.privatelogin.dto.AppUserFilter;
 import com.example.privatelogin.dto.AppUserUpdateDto;
 import com.example.privatelogin.dto.PageWindow;
 import com.example.privatelogin.mapper.AppUserMapper;
+import com.example.privatelogin.repository.AppUserRepository;
 import com.example.privatelogin.repository.RoleRepository;
 import com.example.privatelogin.service.AppUserService;
 import com.example.privatelogin.service.AuditService;
@@ -56,6 +57,7 @@ public class AppUserController {
     private final RoleRepository roleRepository;
     private final AuditService auditService;
     private static final String EOL = System.lineSeparator();
+    private final AppUserRepository appUserRepository;
     @PersistenceContext
     private EntityManager em;
 
@@ -532,6 +534,87 @@ public class AppUserController {
                 row.createCell(6).setCellValue(lastTs == null ? "" : AuditService.formatTs(lastTs));
             }
             for (int i = 0; i < cols.length; i++) sh.autoSizeColumn(i);
+            wb.write(os);
+        }
+    }
+
+
+    /**
+     * Wyświetla szczegóły rewizji użytkownika.
+     * @param id ID użytkownika
+     * @param rev numer rewizji
+     * @param changedOnly czy ukryć niezmienione atrybuty/role
+     */
+    @GetMapping("/{id}/revision/{rev}")
+    public String userRevisionDetails(@PathVariable Long id,
+                                      @PathVariable Long rev,
+                                      @RequestParam(name="changedOnly", defaultValue="false") boolean changedOnly,
+                                      Model model) {
+        AuditService.RevisionDetail det = auditService.getUserRevisionDetail(id, rev);
+        AppUser user = appUserRepository.findById(id).orElseThrow();
+        model.addAttribute("user", user);
+        model.addAttribute("det", det);
+        model.addAttribute("changedOnly", changedOnly);
+        return "admin/users/revision";
+    }
+
+    /**
+     * Eksport szczegółów rewizji do PDF.
+     *//*
+    @GetMapping("/{id}/revision/{rev}/export.pdf")
+    public void exportRevisionPdf(@PathVariable Long id,
+                                  @PathVariable Long rev,
+                                  @RequestParam(name="changedOnly", defaultValue="false") boolean changedOnly,
+                                  HttpServletResponse resp) throws Exception {
+        RevisionDetail det = auditService.getUserRevisionDetail(id, rev);
+        resp.setContentType("application/pdf");
+        String filename = URLEncoder.encode("szczegoly-rewizji-"+id+"-"+rev+".pdf", StandardCharsets.UTF_8).replace("+","%20");
+        resp.setHeader("Content-Disposition", "attachment; filename=""+filename+""; filename*=UTF-8''"+filename);
+        com.lowagie.text.Document doc = new Document();
+        com.lowagie.text.pdf.PdfWriter.getInstance(doc, resp.getOutputStream());
+        doc.open();
+        doc.add(new com.lowagie.text.Paragraph("Szczegóły rewizji (ID="+det.revisionId()+")"));
+        com.lowagie.text.pdf.PdfPTable tbl = new com.lowagie.text.pdf.PdfPTable(3);
+        tbl.addCell("Atrybut"); tbl.addCell("Stara wartość"); tbl.addCell("Nowa wartość");
+        for (var a : det.attributes()) { if (changedOnly && !a.changed()) continue; tbl.addCell(a.name()); tbl.addCell(a.oldVal()==null?"":a.oldVal()); tbl.addCell(a.newVal()==null?"":a.newVal()); }
+        doc.add(tbl);
+        // Role (tylko added/removed jeśli changedOnly)
+        java.util.Set<String> oldR = new java.util.TreeSet<>(det.rolesOld());
+        java.util.Set<String> newR = new java.util.TreeSet<>(det.rolesNew());
+        java.util.Set<String> added = new java.util.TreeSet<>(newR); added.removeAll(oldR);
+        java.util.Set<String> removed = new java.util.TreeSet<>(oldR); removed.removeAll(newR);
+        doc.add(new com.lowagie.text.Paragraph("Poprzednie: " + (changedOnly ? String.join(",", removed) : String.join(",", det.rolesOld()))));
+        doc.add(new com.lowagie.text.Paragraph("Bieżące: " + (changedOnly ? String.join(",", added) : String.join(",", det.rolesNew()))));
+        doc.close();
+    }*/
+
+    /**
+     * Eksport szczegółów rewizji do XLSX.
+     */
+    @GetMapping("/{id}/revision/{rev}/export.xlsx")
+    public void exportRevisionXlsx(@PathVariable Long id,
+                                   @PathVariable Long rev,
+                                   @RequestParam(name="changedOnly", defaultValue="false") boolean changedOnly,
+                                   HttpServletResponse resp) throws Exception {
+        AuditService.RevisionDetail det = auditService.getUserRevisionDetail(id, rev);
+        String filename = URLEncoder.encode("szczegoly-rewizji-"+id+"-"+rev+".xlsx", StandardCharsets.UTF_8).replace("+","%20");
+        resp.setHeader(
+                "Content-Disposition",
+                "attachment; filename=\"" + filename + "\"; filename*=UTF-8''" + filename
+        );
+        resp.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        try (XSSFWorkbook wb = new XSSFWorkbook(); OutputStream os = resp.getOutputStream()) {
+            var sh = wb.createSheet("Rewizja"); int r=0;
+            var row0 = sh.createRow(r++); row0.createCell(0).setCellValue("Szczegóły rewizji"); row0.createCell(1).setCellValue(det.revisionId());
+            var h = sh.createRow(r++); h.createCell(0).setCellValue("Atrybut"); h.createCell(1).setCellValue("Stara wartość"); h.createCell(2).setCellValue("Nowa wartość");
+            for (var a : det.attributes()) { if (changedOnly && !a.changed()) continue; var rr = sh.createRow(r++); rr.createCell(0).setCellValue(a.name()); rr.createCell(1).setCellValue(a.oldVal()==null?"":a.oldVal()); rr.createCell(2).setCellValue(a.newVal()==null?"":a.newVal()); }
+            java.util.Set<String> oldR = new java.util.TreeSet<>(det.rolesOld());
+            java.util.Set<String> newR = new java.util.TreeSet<>(det.rolesNew());
+            java.util.Set<String> added = new java.util.TreeSet<>(newR); added.removeAll(oldR);
+            java.util.Set<String> removed = new java.util.TreeSet<>(oldR); removed.removeAll(newR);
+            var rOld = sh.createRow(r++); rOld.createCell(0).setCellValue("Role (poprzednie)"); rOld.createCell(1).setCellValue(changedOnly?String.join(",", removed):String.join(",", det.rolesOld()));
+            var rNew = sh.createRow(r++); rNew.createCell(0).setCellValue("Role (bieżące)"); rNew.createCell(1).setCellValue(changedOnly?String.join(",", added):String.join(",", det.rolesNew()));
+            for (int i=0;i<3;i++) sh.autoSizeColumn(i);
             wb.write(os);
         }
     }
