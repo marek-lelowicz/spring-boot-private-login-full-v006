@@ -35,3 +35,13 @@ footer { flex-shrink: 0; }
 
 .chevron { transition: transform .2s ease-in-out; }
 .rotate-90 { transform: rotate(90deg); }
+
+/* Sticky table header */
+.table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;               /* ponad komórkami */
+    background-color: #e9ecef;/* szary (Bootstrap: gray-200/300) */
+    font-weight: 700;         /* pogrubiona czcionka */
+}
+

@@ -1,98 +1,233 @@
 <!DOCTYPE html>
-<html lang="pl" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{fragments/layout}">
-<head><title>Raporty — Aktywne konta</title></head>
-<body><section layout:fragment="content">
-<div class="card shadow-sm">
-  <div class="card-header d-flex justify-content-between align-items-center">
-    <h5 class="mb-0"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Raport — Aktywne konta</h5>
-    <a class="btn btn-outline-secondary btn-sm" th:href="@{/admin/users}"><i class="bi bi-arrow-left me-1"></i>Powrót</a>
-  </div>
-  <div class="card-body">
-    <form class="row g-3" method="get" th:action="@{/admin/users/reports}">
-      <div class="col-md-4">
-        <label class="form-label"><i class="bi bi-collection me-1"></i>Role</label>
-        <select name="roles" class="form-select" multiple size="6">
-          <option th:each="r : ${allRoles}" th:value="${r.name}" th:text="${r.name}" th:selected="${roles != null and roles.contains(r.name)}"></option>
-        </select>
-        <div class="form-text">Przytrzymaj Ctrl lub Shift, aby wybrać wiele ról.</div>
-      </div>
-      <div class="col-md-4">
-        <label class="form-label"><i class="bi bi-calendar-date me-1"></i>Data od</label>
-        <input type="date" name="from" th:value="${from}" class="form-control">
-      </div>
-      <div class="col-md-4">
-        <label class="form-label"><i class="bi bi-calendar-date me-1"></i>Data do</label>
-        <input type="date" name="to" th:value="${to}" class="form-control">
-      </div>
-      <div class="col-12 d-flex gap-2">
-        <button class="btn btn-success" type="submit"><i class="bi bi-funnel me-1"></i> Filtruj</button>
-        <a class="btn btn-outline-secondary" th:href="@{/admin/users/reports}"><i class="bi bi-arrow-clockwise me-1"></i> Resetuj</a>
-      </div>
-    </form>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}" xmlns="http://www.w3.org/1999/html">
+<head>
+    <title>Raporty — Aktywne konta</title>
+</head>
+<body>
+<section layout:fragment="content">
 
-    <hr/>
-    <div class="d-flex flex-wrap gap-2">
+    <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Raport — Aktywne konta</h5>
+            <a class="btn btn-outline-secondary btn-sm" th:href="@{/admin/users}">
+                <i class="bi bi-arrow-left me-1"></i>Powrót
+            </a>
+        </div>
+        <div class="d-flex gap-2 mb-3 mt-2">
 
+            <!-- 1) CSV: aktywne konta -->
+            <a id="dl-active-csv"
+               class="btn btn-outline-primary"
+               th:href="@{/admin/users/report/active.csv(from=${from}, to=${to})}">
+                <i class="bi bi-download me-1"></i> Pobierz CSV (aktywne)
+            </a>
 
-        <!-- 1) CSV: aktywne konta -->
-        <!-- Gdy brak ról -->
-        <a class="btn btn-outline-dark"
-           th:if="${roles == null or #lists.isEmpty(roles)}"
-           th:href="@{/admin/users/report/active.csv(from=${from}, to=${to})}">
-            <i class="bi bi-download me-1"></i> Pobierz CSV (aktywne)
-        </a>
-        <!-- Gdy są role -->
-        <a class="btn btn-outline-dark"
-           th:if="${roles != null and !#lists.isEmpty(roles)}"
-           th:href="@{/admin/users/report/active.csv(roles=${roles}, from=${from}, to=${to})}">
-            <i class="bi bi-download me-1"></i> Pobierz CSV (aktywne)
-        </a>
-
-        <!-- 2) XLSX: aktywne konta -->
-        <!-- Gdy brak ról -->
-        <a class="btn btn-outline-dark"
-           th:if="${roles == null or #lists.isEmpty(roles)}"
-           th:href="@{/admin/users/report/active.xlsx(from=${from}, to=${to})}">
-            <i class="bi bi-download me-1"></i> Pobierz Excel (aktywne)
-        </a>
-        <!-- Gdy są role -->
-        <a class="btn btn-outline-dark"
-           th:if="${roles != null and !#lists.isEmpty(roles)}"
-           th:href="@{/admin/users/report/active.xlsx(roles=${roles}, from=${from}, to=${to})}">
-            <i class="bi bi-download me-1"></i> Pobierz Excel (aktywne)
-        </a>
-
-        <!-- 3) CSV: historia ról (Envers) -->
-        <!-- Gdy brak ról -->
-        <a class="btn btn-outline-primary"
-           th:if="${roles == null or #lists.isEmpty(roles)}"
-           th:href="@{/admin/users/report/history-roles.csv(from=${from}, to=${to})}">
-            <i class="bi bi-download me-1"></i> Historia ról (CSV)
-        </a>
-        <!-- Gdy są role -->
-        <a class="btn btn-outline-primary"
-           th:if="${roles != null and !#lists.isEmpty(roles)}"
-           th:href="@{/admin/users/report/history-roles.csv(roles=${roles}, from=${from}, to=${to})}">
-            <i class="bi bi-download me-1"></i> Historia ról (CSV)
-        </a>
-
-        <!-- 4) XLSX: historia ról (Envers) -->
-        <!-- Gdy brak ról -->
-        <a class="btn btn-outline-primary"
-           th:if="${roles == null or #lists.isEmpty(roles)}"
-           th:href="@{/admin/users/report/history-roles.xlsx(from=${from}, to=${to})}">
-            <i class="bi bi-download me-1"></i> Historia ról (Excel)
-        </a>
-        <!-- Gdy są role -->
-        <a class="btn btn-outline-primary"
-           th:if="${roles != null and !#lists.isEmpty(roles)}"
-           th:href="@{/admin/users/report/history-roles.xlsx(roles=${roles}, from=${from}, to=${to})}">
-            <i class="bi bi-download me-1"></i> Historia ról (Excel)
-        </a>
-
+            <!-- 2) XLSX: aktywne konta -->
+            <a id="dl-active-xlsx"
+               class="btn btn-outline-primary"
+               th:href="@{/admin/users/report/active.xlsx(from=${from}, to=${to})}">
+                <i class="bi bi-download me-1"></i> Pobierz Excel (aktywne)
+            </a>
         </div>
 
-    </div>
-  </div>
-</div>
-</section></body></html>
+        <div class="card-body">
+            <!-- FILTRY -->
+            <!--   <form class="row g-3" method="get" th:action="@{/admin/users/reports}">-->
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label"><i class="bi bi-collection me-1"></i>Role</label>
+                    <select name="roles" class="form-select" multiple size="8">
+                        <option th:each="r : ${allRoles}"
+                                th:value="${r.name}"
+                                th:text="${r.name}"
+                                th:selected="${roles != null and roles.contains(r.name)}"></option>
+                    </select>
+                    <div class="form-text">Przytrzymaj Ctrl lub Shift, aby wybrać wiele ról.</div>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Użytkownicy (multi)</label>
+                    <select name="users" multiple class="form-select" size="8">
+                        <option th:each="u : ${allUsers}"
+                                th:value="${u.id}"
+                                th:text="${u.username}"
+                                th:selected="${users != null and users.contains(u.id)}"></option>
+                    </select>
+                    <div class="form-text">Przytrzymaj Ctrl lub Shift, aby wybrać wielu użytkowników.</div>
+                </div>
+                <div class="col-md-4">
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label"><i class="bi bi-calendar-date me-1"></i>Data od</label>
+                    <input type="date" name="from" th:value="${from}" class="form-control">
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label"><i class="bi bi-calendar-date me-1"></i>Data do</label>
+                    <input type="date" name="to" th:value="${to}" class="form-control">
+                </div>
+
+                <!-- <div class="col-12 d-flex gap-2">
+                     <button class="btn btn-success" type="submit">
+                         <i class="bi bi-funnel me-1"></i> Filtruj
+                     </button>
+                     <a class="btn btn-outline-secondary" th:href="@{/admin/users/reports}">
+                         <i class="bi bi-arrow-clockwise me-1"></i> Resetuj
+                     </a>-->
+
+            </div>
+        </div>
+        <!--     </form>-->
+        <hr/>
+        <div class="d-flex gap-2 mb-3 mt-2">
+            <!-- 3) CSV: historia ról -->
+            <a id="dl-history-csv"
+               class="btn btn-outline-dark"
+               th:href="@{/admin/users/report/history-roles.csv(from=${from}, to=${to})}">
+                <i class="bi bi-download me-1"></i> Historia ról (CSV)
+            </a>
+
+            <!-- 4) XLSX: historia ról -->
+            <a id="dl-history-xlsx"
+               class="btn btn-outline-dark"
+               th:href="@{/admin/users/report/history-roles.xlsx(from=${from}, to=${to})}">
+                <i class="bi bi-download me-1"></i> Historia ról (Excel)
+            </a>
+        </div>
+</section>
+
+
+<script th:inline="javascript" type="text/javascript">
+    (function () {
+        const $ = (sel) => document.querySelector(sel);
+        const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+        // Filtry
+        const rolesSel = document.querySelector('select[name="roles"]');
+        const usersSel = document.querySelector('select[name="users"]');
+        const fromInp = document.querySelector('input[name="from"]');
+        const toInp = document.querySelector('input[name="to"]');
+
+        // Docelowe linki
+        const linkActiveCsv = $('#dl-active-csv');
+        const linkActiveXlsx = $('#dl-active-xlsx');
+        const linkHistoryCsv = $('#dl-history-csv');
+        const linkHistoryXlsx = $('#dl-history-xlsx');
+
+        // Bazowe ścieżki (bez parametrów)
+        const BASE = {
+            activeCsv: '/admin/users/report/active.csv',
+            activeXlsx: '/admin/users/report/active.xlsx',
+            historyCsv: '/admin/users/report/history-roles.csv',
+            historyXlsx: '/admin/users/report/history-roles.xlsx'
+        };
+
+        // Odczyt zaznaczonych opcji multiple (wartości)
+        function getSelectedValues(selectEl) {
+            if (!selectEl) return [];
+            return Array.from(selectEl.selectedOptions || [])
+                .map(opt => opt.value)
+                .filter(v => v !== undefined && v !== null && String(v).trim() !== '');
+        }
+
+        // Budowa query-stringu z wieloma parametrami roles/users + daty
+        function buildQuery({roles, users, from, to}) {
+            const params = [];
+            // roles (repeatable)
+            if (roles && roles.length) {
+                roles.forEach(r => params.push('roles=' + encodeURIComponent(r)));
+            }
+            // users (repeatable)
+            if (users && users.length) {
+                users.forEach(u => params.push('users=' + encodeURIComponent(u)));
+            }
+            // dates (single)
+            if (from) params.push('from=' + encodeURIComponent(from));
+            if (to) params.push('to=' + encodeURIComponent(to));
+            return params.length ? ('?' + params.join('&')) : '';
+        }
+
+        // Ustawia href w linku; jeśli brak elementu, ignoruje
+        function setHref(a, base, query) {
+            if (!a) return;
+            a.setAttribute('href', base + query);
+        }
+
+        // Gdy brak ról — część linków ma inny zestaw parametrów
+        function updateLinks() {
+            const roles = getSelectedValues(rolesSel);
+            const users = getSelectedValues(usersSel);
+            const from = (fromInp && fromInp.value) ? fromInp.value : '';
+            const to = (toInp && toInp.value) ? toInp.value : '';
+
+            // Czy są role?
+            const hasRoles = roles.length > 0;
+
+            // CSV/XLSX aktywne — jeśli są role, dodajemy je; jeśli nie, bez 'roles'
+            const qActive = buildQuery({
+                roles: hasRoles ? roles : [],
+                users, from, to
+            });
+
+            // Historia ról — analogicznie
+            const qHistory = buildQuery({
+                roles: hasRoles ? roles : [],
+                users, from, to
+            });
+
+            // Ustawienia href
+            setHref(linkActiveCsv, BASE.activeCsv, qActive);
+            setHref(linkActiveXlsx, BASE.activeXlsx, qActive);
+            setHref(linkHistoryCsv, BASE.historyCsv, qHistory);
+            setHref(linkHistoryXlsx, BASE.historyXlsx, qHistory);
+
+            // Opcjonalnie: zarządzanie disabled/tooltip, gdy nic nie wybrano
+            // (np. jeśli wymagasz od usera wskazania from/to)
+            const needDates = false; // ustaw true, jeżeli chcesz wymagać dat
+            const datesOk = (!needDates) || (from && to);
+            const targets = [linkActiveCsv, linkActiveXlsx, linkHistoryCsv, linkHistoryXlsx];
+            targets.forEach(a => {
+                if (!datesOk) {
+                    a.classList.add('disabled');
+                    a.setAttribute('title', 'Uzupełnij zakres dat');
+                    a.setAttribute('aria-disabled', 'true');
+                    a.onclick = (e) => e.preventDefault();
+                } else {
+                    a.classList.remove('disabled');
+                    a.removeAttribute('title');
+                    a.removeAttribute('aria-disabled');
+                    a.onclick = null;
+                }
+            });
+        }
+
+        // Debounce, by nie przeliczać linków przy każdym pojedynczym zdarzeniu
+        let t;
+
+        function debouncedUpdate() {
+            clearTimeout(t);
+            t = setTimeout(updateLinks, 120);
+        }
+
+        // Nasłuchiwanie zmian
+        ['change', 'input'].forEach(evt => {
+            if (rolesSel) rolesSel.addEventListener(evt, debouncedUpdate);
+            if (usersSel) usersSel.addEventListener(evt, debouncedUpdate);
+            if (fromInp) fromInp.addEventListener(evt, debouncedUpdate);
+            if (toInp) toInp.addEventListener(evt, debouncedUpdate);
+        });
+
+        // Inicjalizacja po załadowaniu
+        document.addEventListener('DOMContentLoaded', updateLinks);
+        // Na wszelki wypadek także natychmiast:
+        updateLinks();
+    })();
+</script>
+
+
+</section>
+</body>
+</html>

@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+<head th:replace="~{fragments/head :: head}"></head>
+<body class="sidebar-expanded" layout:decorate="~{layout/main}">
+<div layout:fragment="content">
+    <div th:replace="error/403_content :: content"></div>
+</div>
+</body>
+</html>

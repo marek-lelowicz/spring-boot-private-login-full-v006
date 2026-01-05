@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}">
+<head>
+    <title>Historia zmian ról</title>
+</head>
+<body>
+<section layout:fragment="content">
+    <!-- Breadcrumbs -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/}"><i class="bi bi-house"></i> Start</a></li>
+            <li class="breadcrumb-item active" aria-current="page"><i class="bi bi-people"></i> Historia zmian ról</li>
+        </ol>
+    </nav>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-header"><i class="bi bi-funnel me-2"></i>Filtr</div>
+        <div class="card-body">
+            <form th:action="@{/admin/roles/history}" method="get">
+                <div th:if="${error}" class="alert alert-danger d-flex align-items-center" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    <span th:text="${error}">Błąd walidacji.</span>
+                </div>
+
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label"><i class="bi bi-person-badge me-1"></i>Użytkownik</label>
+                        <select class="form-select" name="user">
+                            <option th:value="${''}" th:selected="${selUser == null or #strings.isEmpty(selUser)}">
+                                (wszyscy)
+                            </option>
+                            <option th:each="u : ${users}" th:value="${u.username}" th:selected="${u==selUser}"
+                                    th:text="${u.username}">user
+                            </option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label"><i class="bi bi-shield-lock me-1"></i>Rola</label>
+                        <select class="form-select" name="role">
+                            <option th:value="${''}" th:selected="${selRole== null or #strings.isEmpty(selRole)}">
+                                (wszystkie)
+                            </option>
+                            <option th:each="r : ${roles}" th:value="${r}" th:selected="${r==selRole}" th:text="${r}">
+                                role
+                            </option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex gap-2">
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-filter-square me-1"></i>Filtruj
+                        </button>
+                        <a class="btn btn-outline-secondary" th:href="@{/admin/roles/history}"><i
+                                class="bi bi-arrow-counterclockwise me-1"></i>Resetuj</a>
+                        <a class="btn btn-outline-dark"
+                           th:href="@{/admin/roles/history/export.xlsx(user=${selUser},role=${selRole})}"><i
+                                class="bi bi-file-earmark-spreadsheet me-1"></i>Export Excel</a>
+                        <a class="btn btn-outline-dark"
+                           th:href="@{/admin/roles/history/export.csv(user=${selUser},role=${selRole})}"><i
+                                class="bi bi-filetype-csv me-1"></i>Export CSV</a>
+
+
+                        <!-- <div class="d-flex gap-2">
+                             <a class="btn btn-outline-dark"
+                                th:href="@{/admin/roles/history/export.csv(user=${selUser}, role=${selRole})}"
+                                th:classappend="${error} ? ' disabled' : ''"
+                                th:attr="aria-disabled=${error} ? true : false">
+                                 <i class="bi bi-filetype-csv me-1"></i> Eksport CSV
+                             </a>
+
+                             <a class="btn btn-outline-dark"
+                                th:href="@{/admin/roles/history/export.xlsx(user=${selUser}, role=${selRole})}"
+                                th:classappend="${error} ? ' disabled' : ''"
+                                th:attr="aria-disabled=${error} ? true : false">
+                                 <i class="bi bi-file-earmark-spreadsheet me-1"></i> Eksport Excel
+                             </a>
+
+                         </div>-->
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header"><i class="bi bi-table me-2"></i>Wyniki</div>
+        <div class="table-responsive" style="max-height: 60vh;">
+            <table class="table table-hover align-middle">
+                <thead class="table-light sticky-top">
+                <tr>
+                    <th>#</th>
+                    <th>Data <i class="bi bi-arrow-down-up"></i></th>
+                    <th>Operator</th>
+                    <th>Operacja</th>
+                    <th>Rola</th>
+                    <th>Użytkownik</th>
+                    <th>Szczegóły</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="e,st : ${page.content}">
+                    <td th:text="${e.revisionId}">1</td>
+                    <td th:text="${e.date}">2026-01-01</td>
+                    <td th:text="${e.operator}">operator</td>
+                    <td>
+                        <span th:class="${e.operation.startsWith('DODANO')?'badge bg-success':'badge bg-danger'}"
+                              th:text="${e.operation}">DODANO rolę</span>
+                    </td>
+                    <td th:text="${e.roleName}">ROLE_USER</td>
+                    <td th:text="${e.username}">marek</td>
+                    <td>
+                        <a class="btn btn-sm btn-outline-primary"
+                           th:href="@{/admin/users/{id}/revision/{rev}(id=${e.userId},rev=${e.revisionId})}"><i
+                                class="bi bi-upc-scan me-1"></i>Rewizja</a>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(page.content)}">
+                    <td colspan="7" class="text-center text-muted py-4"><i class="bi bi-search me-1"></i>Brak danych
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Paginacja z elipsami i First/Prev/Next/Last -->
+
+        <!-- Nawaigacja stron -->
+        <nav aria-label="Stronicowanie">
+            <ul class="pagination">
+
+                <!-- Poprzednia -->
+                <li class="page-item" th:classappend="${page.number == 0} ? ' disabled' : ''">
+                    <a class="page-link"
+                       th:href="@{/admin/roles/history(page=${page.number - 1}, size=${page.size}, user=${selUser}, role=${selRole})}"
+                       aria-label="Poprzednia">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+
+                <!-- Numery stron (okno +/-3 albo max 7) -->
+                <li class="page-item"
+                    th:each="p : ${#numbers.sequence(0, page.totalPages - 1)}"
+                    th:if="${(p >= page.number - 3 and p <= page.number + 3) or (page.totalPages <= 7)}"
+                    th:classappend="${p == page.number} ? ' active' : ''">
+                    <a class="page-link"
+                       th:text="${p + 1}"
+                       th:href="@{/admin/roles/history(page=${p}, size=${page.size}, user=${selUser}, role=${selRole})}">
+                        1
+                    </a>
+                </li>
+
+                <!-- Elipsa po prawej (gdy dużo stron i jesteśmy daleko od końca) -->
+                <li class="page-item disabled"
+                    th:if="${page.totalPages > 7 and page.number < page.totalPages - 4}">
+                    <span class="page-link">…</span>
+                </li>
+
+                <!-- Następna -->
+                <li class="page-item"
+                    th:classappend="${page.number >= page.totalPages - 1} ? ' disabled' : ''">
+                    <a class="page-link"
+                       th:href="@{/admin/roles/history(page=${page.number + 1}, size=${page.size}, user=${selUser}, role=${selRole})}"
+                       aria-label="Następna">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+
+            </ul>
+        </nav>
+
+        <!-- <div class="card-footer d-flex justify-content-between align-items-center">
+             <div class="small text-muted">Strona <span th:text="${page.number+1}">1</span> z <span th:text="${page.totalPages}">1</span> • Łącznie: <span th:text="${page.totalElements}">0</span></div>
+             <nav>
+                 <ul class="pagination mb-0">
+                     <li class="page-item" th:classappend="${page.first}? ' disabled'">
+                         <a class="page-link" th:href="@{/admin/roles/history(page=${0},size=${page.size},user=${selUser},role=${selRole})}">Pierwsza</a>
+                     </li>
+                     <li class="page-item" th:classappend="${page.first}? ' disabled'">
+                         <a class="page-link" th:href="@{/admin/roles/history(page=${page.number-1 < 0 ? 0 : page.number-1},size=${page.size},user=${selUser},role=${selRole})}" aria-label="Poprzednia">&laquo;</a>
+                     </li>
+
+                     <li class="page-item disabled" th:if="${page.totalPages>7 and page.number>3}"><span class="page-link">…</span></li>
+                     <li class="page-item" th:each="p : ${#numbers.sequence(0, page.totalPages-1)}" th:if="${p>=page.number-3 && p<=page.number+3 || page.totalPages<=7}"
+                         th:classappend="${p==page.number} ? ' active'">
+                         <a class="page-link" th:text="${p+1}" th:href="@{/admin/roles/history(page=${p},size=${page.size},user=${selUser},role=${selRole})}">1</a>
+                     </li>
+                     <li class="page-item disabled" th:if="${page.totalPages>7 and page.number<page.totalPages-4}"><span class="page-link">…</span></li>
+
+                     <li class="page-item" th:classappend="${page.last}? ' disabled'">
+                         <a class="page-link" th:href="@{/admin/roles/history(page=${page.number+1 >= page.totalPages ? page.totalPages-1 : page.number+1},size=${page.size},user=${selUser},role=${selRole})}" aria-label="Następna">&raquo;</a>
+                     </li>
+                     <li class="page-item" th:classappend="${page.last}? ' disabled'">
+                         <a class="page-link" th:href="@{/admin/roles/history(page=${page.totalPages-1},size=${page.size},user=${selUser},role=${selRole})}">Ostatnia</a>
+                     </li>
+                 </ul>
+             </nav>
+         </div>-->
+    </div>
+</section>
+</body>
+</html>

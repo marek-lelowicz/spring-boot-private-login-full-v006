@@ -24,6 +24,7 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long>, Revisio
 
     List<AppUser> findByEnabledTrue();
 
+    List<AppUser> findAllByOrderByUsernameAsc();
 
     @Query(value = """
             select count(u.id) from users u 
@@ -42,6 +43,5 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long>, Revisio
             """, nativeQuery = true)
     boolean existsByRoleId(@Param("roleId") Long roleId);
 
-
-
+    List<AppUser> findAllByIdInOrderByUsernameAsc(List<Long> users);
 }

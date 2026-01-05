@@ -40,6 +40,7 @@ import java.io.OutputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -51,6 +52,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @RequestMapping("/admin/users")
 public class AppUserController {
+    private static final DateTimeFormatter DTF_DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+    private static final DateTimeFormatter DTF_TS = DateTimeFormatter.ofPattern("yyyy-MM-dd-ss");
     private final AppUserService service;
     private final AppUserMapper mapper;
     private final PasswordService passwordService;
@@ -219,6 +222,7 @@ public class AppUserController {
         model.addAttribute("from", from);
         model.addAttribute("to", to);
         model.addAttribute("allRoles", roleRepository.findAll(Sort.by("name")));
+        model.addAttribute("allUsers", appUserRepository.findAllByOrderByUsernameAsc());
         return "admin/users/reports";
     }
 
@@ -252,176 +256,209 @@ public class AppUserController {
     }
 
 
-    // ------ RAPORTY: aktywne konta z wieloma rolami i zakresem dat ------
-    @GetMapping(value = "/report/active.csv", produces = "text/csv;charset=UTF-8")
-    public void reportActiveCsv(@RequestParam(required = false) List<String> roles,
-                                @RequestParam(required = false) String rolesCsv,
-                                @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-                                @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-                                HttpServletResponse resp,
-                                Principal principal) throws Exception {
-
-        // Nazwa użytkownika generującego raport
-        final String generatedBy = (principal != null ? principal.getName() : "SYSTEM");
-
-        // Znacznik czasu w czytelnym formacie
-        final String generatedAt = LocalDateTime.now()
-                .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
-
-        // Nazwa pliku (UTF-8) + poprawny Content-Disposition
-        final String downloadName = "raport-aktywne-konta.csv";
-        final String encoded = URLEncoder.encode(downloadName, StandardCharsets.UTF_8).replace("+", "%20");
-
-        resp.setHeader("Content-Disposition",
-                "attachment; filename=\"" + downloadName + "\"; filename*=UTF-8''" + encoded);
-        resp.setCharacterEncoding("UTF-8");
-
-        // Zbierz filtry
-        List<String> selected = mergeRoles(roles, rolesCsv);
-        LocalDateTime fromTs = (from != null ? from.atStartOfDay() : null);
-        LocalDateTime toTs   = (to   != null ? to.atTime(23, 59, 59) : null);
-
-        // Dane
-        List<AppUser> users = service.findActiveFiltered(selected, fromTs, toTs);
-
-        // Budowa CSV (separator: ;)
-        StringBuilder sb = new StringBuilder();
-
-        // (Opcjonalnie BOM dla Excel/Windows) -> odkomentuj, jeśli potrzebujesz
-        // sb.append('\uFEFF');
-
-        // Tytuł + meta
-        sb.append("Raport;Aktywne konta").append('\n');
-        sb.append("Wygenerowano;").append(generatedAt)
-                .append(";Użytkownik;").append(escape(generatedBy)).append('\n');
-
-        // Informacja o filtrach
-        sb.append("Filtry;Role;").append(escape(String.join(",", selected)))
-                .append(";Okres;").append(from != null ? from.toString() : "")
-                .append("–").append(to != null ? to.toString() : "").append('\n');
-
-        // Nagłówki danych
-        sb.append("ID;Nazwa użytkownika;Imię;Nazwisko;E-mail;Aktywny;Role;Utworzony").append('\n');
-
-        // Wiersze danych
-        for (AppUser u : users) {
-            String rolesStr = (u.getRoles() == null) ? "" :
-                    u.getRoles().stream().map(Role::getName).sorted().collect(Collectors.joining(","));
-
-            sb.append(u.getId()).append(';')
-                    .append(escape(u.getUsername())).append(';')
-                    .append(escape(u.getFirstName())).append(';')
-                    .append(escape(u.getLastName())).append(';')
-                    .append(escape(u.getEmail())).append(';')
-                    .append(u.isEnabled()).append(';')
-                    .append(escape(rolesStr)).append(';')
-                    .append(u.getCreatedDate() == null ? "" : u.getCreatedDate()).append('\n');
+    /**
+     * Uniwersalny formater daty utworzenia użytkownika (yyyy-MM-dd).
+     */
+    private String formatCreatedDate(Object createdDate) {
+        if (createdDate == null) return "";
+        if (createdDate instanceof LocalDate ld) {
+            return ld.format(DTF_DATE);
+        } else if (createdDate instanceof LocalDateTime ldt) {
+            return ldt.toLocalDate().format(DTF_DATE);
+        } else if (createdDate instanceof java.util.Date d) {
+            return Instant.ofEpochMilli(d.getTime()).atZone(ZoneId.systemDefault()).toLocalDate().format(DTF_DATE);
+        } else {
+            String s = createdDate.toString();
+            return s.length() >= 10 ? s.substring(0, 10) : s;
         }
-
-        resp.getWriter().write(sb.toString());
     }
 
-
-
-
-    @GetMapping(value = "/report/active.xlsx")
-    public void reportActiveXlsx(@RequestParam(required = false) List<String> roles,
-                                 @RequestParam(required = false) String rolesCsv,
+    /**
+     * XLSX: historia ról (pokazuje czy użytkownik miał rolę w rewizji w okresie).
+     * Dodano: metadane (2 kol.), nagłówki (szare + pogrubione), zamrożenie, timestamp w nazwie, format daty yyyy-MM-dd.
+     */
+    @GetMapping("/report/history-roles.xlsx")
+    public void historyRolesXlsx(@RequestParam(required = false) List<Long> users,
+                                 @RequestParam(required = false) List<String> roles,
                                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-                                 HttpServletResponse resp,
-                                 Principal principal) throws Exception {
+                                 HttpServletResponse resp) throws Exception {
+        var range = AuditService.resolveRange(from, to);
+        LocalDateTime fromTs = range.getKey();
+        LocalDateTime toTs = range.getValue();
+        List<AppUser> ordered = (users == null || users.isEmpty())
+                ? this.appUserRepository.findAllByOrderByUsernameAsc()
+                : this.appUserRepository.findAllByIdInOrderByUsernameAsc(users);
+        var rows = auditService.buildRolesTimelineAddPreviousRevision(users, fromTs, toTs, roles, ordered);
 
-        final String generatedBy = (principal != null ? principal.getName() : "SYSTEM");
-        final String generatedAt = LocalDateTime.now()
-                .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
-
-        final String downloadName = "raport-aktywne-konta.xlsx";
-        final String encoded = URLEncoder.encode(downloadName, StandardCharsets.UTF_8).replace("+", "%20");
-        resp.setHeader("Content-Disposition",
-                "attachment; filename=\"" + downloadName + "\"; filename*=UTF-8''" + encoded);
+        final String ts = LocalDateTime.now().format(DTF_TS);
+        String downloadName = "historia-rol-" + ts + ".xlsx";
+        String fname = URLEncoder.encode(downloadName, StandardCharsets.UTF_8).replace("+", "%20");
+        resp.setHeader("Content-Disposition", "attachment; filename=\"" + downloadName + "\"; filename*=UTF-8''" + fname);
         resp.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
-        List<String> selected = mergeRoles(roles, rolesCsv);
-        LocalDateTime fromTs = (from != null ? from.atStartOfDay() : null);
-        LocalDateTime toTs   = (to   != null ? to.atTime(23, 59, 59) : null);
-
-        List<AppUser> users = service.findActiveFiltered(selected, fromTs, toTs);
-
         try (XSSFWorkbook wb = new XSSFWorkbook(); OutputStream os = resp.getOutputStream()) {
-            Sheet sh = wb.createSheet("AktywneKonta");
+            CreationHelper ch = wb.getCreationHelper();
+            Sheet sh = wb.createSheet("HistoriaRól");
 
-            // Style: tytuł i nagłówki
-            Font titleFont = wb.createFont(); titleFont.setBold(true); titleFont.setFontHeightInPoints((short)14);
-            CellStyle titleStyle = wb.createCellStyle(); titleStyle.setFont(titleFont);
+            // style
+            Font fTitle = wb.createFont();
+            fTitle.setBold(true);
+            fTitle.setFontHeightInPoints((short) 14);
+            CellStyle stTitle = wb.createCellStyle();
+            stTitle.setFont(fTitle);
+            Font fLbl = wb.createFont();
+            fLbl.setBold(true);
+            CellStyle stLbl = wb.createCellStyle();
+            stLbl.setFont(fLbl);
+            CellStyle stVal = wb.createCellStyle();
+            short dfDate = ch.createDataFormat().getFormat("yyyy-mm-dd");
+            CellStyle stDate = wb.createCellStyle();
+            stDate.setDataFormat(dfDate);
+            Font fHead = wb.createFont();
+            fHead.setBold(true);
+            CellStyle stHead = wb.createCellStyle();
+            stHead.setFont(fHead);
+            stHead.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
+            stHead.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            stHead.setBorderBottom(BorderStyle.THIN);
+            stHead.setBorderTop(BorderStyle.THIN);
+            stHead.setBorderLeft(BorderStyle.THIN);
+            stHead.setBorderRight(BorderStyle.THIN);
 
-            Font bold = wb.createFont(); bold.setBold(true);
-            CellStyle header = wb.createCellStyle(); header.setFont(bold);
-
-            // Rząd 0: tytuł (scalony)
-            Row r0 = sh.createRow(0);
+            int r = 0;
+            Row r0 = sh.createRow(r++);
             Cell c0 = r0.createCell(0);
-            c0.setCellValue("Raport: Aktywne konta");
-            c0.setCellStyle(titleStyle);
-            // scal od kolumny 0 do 7 (8 kolumn)
-            sh.addMergedRegion(new CellRangeAddress(0, 0, 0, 7));
+            c0.setCellValue("Historia ról (Envers)");
+            c0.setCellStyle(stTitle);
+            sh.addMergedRegion(new CellRangeAddress(0, 0, 0, 4));
 
-            // Rząd 1: meta — data + użytkownik
-            Row r1 = sh.createRow(1);
-            r1.createCell(0).setCellValue("Wygenerowano");
-            r1.createCell(1).setCellValue(generatedAt);
-            r1.createCell(2).setCellValue("Użytkownik");
-            r1.createCell(3).setCellValue(generatedBy);
+            // Metadane (2 kolumny)
+            Row r1 = sh.createRow(r++);
+            r1.createCell(0).setCellValue("Użytkownik");
+            r1.getCell(0).setCellStyle(stLbl);
+            String generatedBy = Optional.ofNullable(org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication()).map(a -> a.getName()).orElse("SYSTEM");
+            r1.createCell(1).setCellValue(generatedBy);
+            r1.getCell(1).setCellStyle(stVal);
 
-            // Rząd 2: meta — filtry
-            Row r2 = sh.createRow(2);
-            r2.createCell(0).setCellValue("Filtry");
-            r2.createCell(1).setCellValue("Role");
-            r2.createCell(2).setCellValue(String.join(",", selected));
-            r2.createCell(3).setCellValue("Okres");
-            r2.createCell(4).setCellValue((from != null ? from.toString() : "") + "–" + (to != null ? to.toString() : ""));
+            Row r2 = sh.createRow(r++);
+            r2.createCell(0).setCellValue("Data wykonania");
+            r2.getCell(0).setCellStyle(stLbl);
+            Cell cDate = r2.createCell(1);
+            cDate.setCellValue(java.sql.Date.valueOf(LocalDate.now()));
+            cDate.setCellStyle(stDate);
 
-            // Rząd 4: nagłówki danych
-            Row h = sh.createRow(4);
-            String[] cols = {"ID","Nazwa użytkownika","Imię","Nazwisko","E-mail","Aktywny","Role","Utworzony"};
+            // Wiersz nagłówka sekcji „Kryteria”
+            Row r3 = sh.createRow(r++);
+            Cell c30 = r3.createCell(0);
+            c30.setCellValue("Kryteria");
+            c30.setCellStyle(stLbl);
+
+      /*      Zakres dat
+            Row r4 = sh.createRow(r++);
+            r4.createCell(0).setCellValue("Zakres");
+            String zakresVal = String.format("%s–%s",
+                    from != null ? from.format(DTF_DATE) : "",
+                    to != null ? to.format(DTF_DATE) : "");
+            Cell c41 = r4.createCell(1);
+            c41.setCellValue(zakresVal);
+            c41.setCellStyle(stVal);
+            r4.getCell(0).setCellStyle(stLbl);*/
+
+
+            // Zakres dat
+            Row r4 = sh.createRow(r++);
+            r4.createCell(0).setCellValue("Zakres");
+
+            // Załóżmy: from/to = LocalDate (lub LocalDateTime toLocalDate())
+            // DTF_DATE już zdefiniowany: DateTimeFormatter.ofPattern("yyyy-MM-dd")
+
+            String fromStr = (from != null) ? from.format(DTF_DATE) : "";
+            String toStr = (to != null) ? to.format(DTF_DATE) : "";
+
+            String zakresVal;
+            if (fromStr.isEmpty() && toStr.isEmpty()) {
+                zakresVal = "brak";
+            } else if (!fromStr.isEmpty() && !toStr.isEmpty()) {
+                zakresVal = String.format("%s–%s", fromStr, toStr);
+            } else {
+                // tylko jedna granica
+                zakresVal = !fromStr.isEmpty() ? fromStr : toStr;
+            }
+
+            Cell c41 = r4.createCell(1);
+            c41.setCellValue(zakresVal);
+            c41.setCellStyle(stVal);
+
+            r4.getCell(0).setCellStyle(stLbl);
+
+
+            // Użytkownicy (ID-y)
+            Row r5 = sh.createRow(r++);
+            r5.createCell(0).setCellValue("Użytkownicy");
+           /* String usersVal = (users == null || users.isEmpty()) ? "(brak)"
+                    : users.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));*/
+            List<String> usersNames = (users == null || users.isEmpty()) ? List.of()
+                    : users.stream().map(this.appUserRepository::findById).filter(Optional::isPresent).map(Optional::get).map(AppUser::getUsername).toList();
+            Cell c51 = r5.createCell(1);
+            c51.setCellValue(usersNames.isEmpty() ? "(brak)": String.join(", ", usersNames));
+            c51.setCellStyle(stVal);
+            r5.getCell(0).setCellStyle(stLbl);
+
+            // Role
+            Row r6 = sh.createRow(r++);
+            r6.createCell(0).setCellValue("Role");
+            String rolesVal = (roles == null || roles.isEmpty()) ? "(brak)" : String.join(",", roles);
+            Cell c61 = r6.createCell(1);
+            c61.setCellValue(rolesVal);
+            c61.setCellStyle(stVal);
+            r6.getCell(0).setCellStyle(stLbl);
+
+            // Auto-size dla dwóch kolumn z kryteriami
+            sh.autoSizeColumn(0);
+            sh.autoSizeColumn(1);
+
+            r++; // pusta
+
+            // Nagłówki tabeli
+            String[] cols = {"Użytkownik", "ID", "Rola", "Data", "Status"};
+            int headerRow = r;
+            Row h = sh.createRow(r++);
             for (int i = 0; i < cols.length; i++) {
-                Cell c = h.createCell(i);
-                c.setCellValue(cols[i]);
-                c.setCellStyle(header);
+                Cell hc = h.createCell(i);
+                hc.setCellValue(cols[i]);
+                hc.setCellStyle(stHead);
             }
+            sh.createFreezePane(0, headerRow + 1);
 
-            // Wiersze danych od rzędu 5
-            int r = 5;
-            for (AppUser u : users) {
-                Row row = sh.createRow(r++);
-                row.createCell(0).setCellValue(u.getId());
-                row.createCell(1).setCellValue(nullSafe(u.getUsername()));
-                row.createCell(2).setCellValue(nullSafe(u.getFirstName()));
-                row.createCell(3).setCellValue(nullSafe(u.getLastName()));
-                row.createCell(4).setCellValue(nullSafe(u.getEmail()));
-                row.createCell(5).setCellValue(u.isEnabled());
-                String rolesStr = (u.getRoles() == null) ? "" :
-                        u.getRoles().stream().map(Role::getName).sorted().collect(Collectors.joining(","));
-                row.createCell(6).setCellValue(rolesStr);
-                row.createCell(7).setCellValue(u.getCreatedDate() == null ? "" : u.getCreatedDate().toString());
+            for (AuditService.RoleTimelineRow row : rows) {
+                Row rr = sh.createRow(r++);
+                rr.createCell(0).setCellValue(row.username());
+                rr.createCell(1).setCellValue(row.userId());
+                rr.createCell(2).setCellValue(row.role());
+                Cell cd = rr.createCell(3);
+                cd.setCellValue(java.sql.Date.valueOf(Instant.ofEpochMilli(row.revTimestamp()).atZone(ZoneId.systemDefault()).toLocalDate()));
+                cd.setCellStyle(stDate);
+                rr.createCell(4).setCellValue("MA");
             }
-
-            // Auto-width
             for (int i = 0; i < cols.length; i++) sh.autoSizeColumn(i);
-
             wb.write(os);
         }
     }
 
-
-    // ------ RAPORT: historia ról (Envers) z wieloma rolami i zakresem dat ------
+    /**
+     * CSV: historia ról (Envers) — dodano metadane na górze, timestamp w nazwie, UTF-8.
+     */
     @GetMapping(value = "/report/history-roles.csv", produces = "text/csv;charset=UTF-8")
-    public void reportHistoryRolesCsv(@RequestParam List<String> roles,
+    public void reportHistoryRolesCsv(@RequestParam(required = false) List<String> roles,
                                       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                                       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                                       HttpServletResponse resp) throws Exception {
-        String filename = URLEncoder.encode("raport-historia-rol.csv", StandardCharsets.UTF_8);
-        resp.setHeader("Content-Disposition", "attachment; filename=\"" + filename + "\"");
+        final String ts = LocalDateTime.now().format(DTF_TS);
+        final String downloadName = "raport-historia-rol-" + ts + ".csv";
+        final String encoded = URLEncoder.encode(downloadName, StandardCharsets.UTF_8).replace("+", "%20");
+        resp.setHeader("Content-Disposition", "attachment; filename=\"" + downloadName + "\"; filename*=UTF-8''" + encoded);
+        resp.setContentType("text/csv; charset=UTF-8");
         resp.setCharacterEncoding("UTF-8");
 
         long fromMs = from.atStartOfDay().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
@@ -429,7 +466,18 @@ public class AppUserController {
         AuditReader reader = AuditReaderFactory.get(em);
 
         StringBuilder sb = new StringBuilder();
-        sb.append("ID;Nazwa użytkownika;Miał rolę (dowolną z filtra) w okresie;Liczba rewizji z rolą;Role zgodne;Pierwsza data;Ostatnia data");
+        // Metadane (2 kolumny): tytuł, użytkownik, data, kryteria
+        sb.append("Historia ról (Envers);").append("Użytkownik;")
+                .append(escape(Optional.ofNullable(org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication()).map(a -> a.getName()).orElse("SYSTEM"))).append(EOL);
+        sb.append("Data wykonania;").append(LocalDate.now().format(DTF_DATE)).append(EOL);
+        sb.append("Kryteria;")
+                .append("zakres=").append(from.format(DTF_DATE)).append('–').append(to.format(DTF_DATE))
+                .append("; role=")
+                .append(roles == null || roles.isEmpty() ? "(brak)" : escape(String.join(",", roles)))
+                .append(EOL);
+
+
+        sb.append("ID;Nazwa użytkownika;Miał rolę (dowolną z filtra) w okresie;Liczba rewizji z rolą;Role zgodne;Pierwsza data;Ostatnia data\n");
 
         List<AppUser> all = service.findAll(null, PageRequest.of(0, Integer.MAX_VALUE)).getContent();
         for (AppUser u : all) {
@@ -463,75 +511,175 @@ public class AppUserController {
                     .append(had).append(';')
                     .append(count).append(';')
                     .append(escape(String.join(",", matchedRoles))).append(';')
-                    .append(firstTs == null ? "" : AuditService.formatTs(firstTs)).append(';')
-                    .append(lastTs == null ? "" : AuditService.formatTs(lastTs)).append(EOL);
+                    .append(firstTs == null ? "" : LocalDateTime.ofInstant(Instant.ofEpochMilli(firstTs), ZoneId.systemDefault()).toLocalDate().format(DTF_DATE)).append(';')
+                    .append(lastTs == null ? "" : LocalDateTime.ofInstant(Instant.ofEpochMilli(lastTs), ZoneId.systemDefault()).toLocalDate().format(DTF_DATE)).append(EOL);
         }
         resp.getWriter().write(sb.toString());
     }
 
-    @GetMapping(value = "/report/history-roles.xlsx")
-    public void reportHistoryRolesXlsx(@RequestParam List<String> roles,
-                                       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-                                       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-                                       HttpServletResponse resp) throws Exception {
-        String filename = URLEncoder.encode("raport-historia-rol.xlsx", StandardCharsets.UTF_8);
+    /**
+     * CSV: aktywne konta — metadane (2 kol.), nagłówki, formaty, timestamp w nazwie, UTF-8.
+     */
+    @GetMapping(value = "/report/active.csv", produces = "text/csv;charset=UTF-8")
+    public void reportActiveCsv(@RequestParam(required = false) List<String> roles,
+                                @RequestParam(required = false) String rolesCsv,
+                                @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                                HttpServletResponse resp,
+                                Principal principal) throws Exception {
 
-        resp.setHeader("Content-Disposition", "attachment; filename=\"" + filename + "\"");
+        final String generatedBy = (principal != null ? principal.getName() : "SYSTEM");
+        final String ts = LocalDateTime.now().format(DTF_TS);
+        final String downloadName = "raport-aktywne-konta-" + ts + ".csv";
+        final String encoded = URLEncoder.encode(downloadName, StandardCharsets.UTF_8).replace("+", "%20");
+
+        resp.setHeader("Content-Disposition",
+                "attachment; filename=\"" + downloadName + "\"; filename*=UTF-8''" + encoded);
+        resp.setContentType("text/csv; charset=UTF-8");
+        resp.setCharacterEncoding("UTF-8");
+
+        List<String> selected = mergeRoles(roles, rolesCsv);
+        LocalDateTime fromTs = (from != null ? from.atStartOfDay() : null);
+        LocalDateTime toTs = (to != null ? to.atTime(23, 59, 59) : null);
+
+        List<AppUser> users = service.findActiveFiltered(selected, fromTs, toTs);
+
+        StringBuilder sb = new StringBuilder();
+        // Metadane (2 kolumny): tytuł, użytkownik, data, kryteria
+        sb.append("Raport aktywnych kont;").append("Użytkownik;").append(escape(generatedBy)).append(EOL);
+        sb.append("Data wykonania;").append(LocalDate.now().format(DTF_DATE)).append(EOL);
+        sb.append("Kryteria;").append(EOL);
+        ;
+        sb.append("aktywne; prawda").append(EOL);
+        ;
+
+
+        // Nagłówki tabeli
+        sb.append("ID;Nazwa użytkownika;Imię;Nazwisko;E-mail;Aktywny;Role;Utworzony\n");
+
+        for (AppUser u : users) {
+            String rolesStr = (u.getRoles() == null) ? "" :
+                    u.getRoles().stream().map(Role::getName).sorted().collect(Collectors.joining(","));
+            String created = formatCreatedDate(u.getCreatedDate());
+            sb.append(u.getId()).append(';')
+                    .append(escape(u.getUsername())).append(';')
+                    .append(escape(u.getFirstName())).append(';')
+                    .append(escape(u.getLastName())).append(';')
+                    .append(escape(u.getEmail())).append(';')
+                    .append(u.isEnabled()).append(';')
+                    .append(escape(rolesStr)).append(';')
+                    .append(created).append(EOL);
+        }
+        resp.getWriter().write(sb.toString());
+    }
+
+    /**
+     * XLSX: aktywne konta — metadane (2 kol.), nagłówki (szare + pogrubione), zamrożenie, format daty yyyy-MM-dd, timestamp w nazwie.
+     */
+    @GetMapping(value = "/report/active.xlsx")
+    public void reportActiveXlsx(@RequestParam(required = false) List<String> roles,
+                                 @RequestParam(required = false) String rolesCsv,
+                                 @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                 @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                                 HttpServletResponse resp,
+                                 Principal principal) throws Exception {
+
+        final String generatedBy = (principal != null ? principal.getName() : "SYSTEM");
+        final String ts = LocalDateTime.now().format(DTF_TS);
+        final String downloadName = "raport-aktywne-konta-" + ts + ".xlsx";
+        final String encoded = URLEncoder.encode(downloadName, StandardCharsets.UTF_8).replace("+", "%20");
+        resp.setHeader("Content-Disposition",
+                "attachment; filename=\"" + downloadName + "\"; filename*=UTF-8''" + encoded);
         resp.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
-        long fromMs = from.atStartOfDay().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
-        long toMs = to.atTime(23, 59, 59).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
-        AuditReader reader = AuditReaderFactory.get(em);
+        List<String> selected = mergeRoles(roles, rolesCsv);
+        LocalDateTime fromTs = (from != null ? from.atStartOfDay() : null);
+        LocalDateTime toTs = (to != null ? to.atTime(23, 59, 59) : null);
+        List<AppUser> users = service.findActiveFiltered(selected, fromTs, toTs);
 
         try (XSSFWorkbook wb = new XSSFWorkbook(); OutputStream os = resp.getOutputStream()) {
-            Sheet sh = wb.createSheet("HistoriaRol");
-            Font bold = wb.createFont();
-            bold.setBold(true);
-            CellStyle header = wb.createCellStyle();
-            header.setFont(bold);
-            String[] cols = {"ID", "Nazwa użytkownika", "Miał rolę", "Liczba rewizji", "Role zgodne", "Pierwsza data", "Ostatnia data"};
-            Row h = sh.createRow(0);
+            CreationHelper ch = wb.getCreationHelper();
+            Sheet sh = wb.createSheet("AktywneKonta");
+
+            // style
+            Font fTitle = wb.createFont();
+            fTitle.setBold(true);
+            fTitle.setFontHeightInPoints((short) 14);
+            CellStyle stTitle = wb.createCellStyle();
+            stTitle.setFont(fTitle);
+            Font fLbl = wb.createFont();
+            fLbl.setBold(true);
+            CellStyle stLbl = wb.createCellStyle();
+            stLbl.setFont(fLbl);
+            CellStyle stVal = wb.createCellStyle();
+            short dfDate = ch.createDataFormat().getFormat("yyyy-mm-dd");
+            CellStyle stDate = wb.createCellStyle();
+            stDate.setDataFormat(dfDate);
+            Font fHead = wb.createFont();
+            fHead.setBold(true);
+            CellStyle stHead = wb.createCellStyle();
+            stHead.setFont(fHead);
+            stHead.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
+            stHead.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            stHead.setBorderBottom(BorderStyle.THIN);
+            stHead.setBorderTop(BorderStyle.THIN);
+            stHead.setBorderLeft(BorderStyle.THIN);
+            stHead.setBorderRight(BorderStyle.THIN);
+
+            int r = 0;
+            Row r0 = sh.createRow(r++);
+            Cell c0 = r0.createCell(0);
+            c0.setCellValue("Raport aktywnych kont");
+            c0.setCellStyle(stTitle);
+            sh.addMergedRegion(new CellRangeAddress(0, 0, 0, 3));
+
+            Row r1 = sh.createRow(r++);
+            r1.createCell(0).setCellValue("Użytkownik");
+            r1.getCell(0).setCellStyle(stLbl);
+            r1.createCell(1).setCellValue(generatedBy);
+            r1.getCell(1).setCellStyle(stVal);
+
+            Row r2 = sh.createRow(r++);
+            r2.createCell(0).setCellValue("Data wykonania");
+            r2.getCell(0).setCellStyle(stLbl);
+            Cell cDate = r2.createCell(1);
+            cDate.setCellValue(java.sql.Date.valueOf(LocalDate.now()));
+            cDate.setCellStyle(stDate);
+
+            Row r3 = sh.createRow(r++);
+            r3.createCell(0).setCellValue("Kryteria");
+            r3.getCell(0).setCellStyle(stLbl);
+
+            Row r4 = sh.createRow(r++);
+            r4.createCell(0).setCellValue("aktywne");
+            r4.getCell(0).setCellStyle(stVal);
+            r4.createCell(1).setCellValue("true");
+            r4.getCell(1).setCellStyle(stVal);
+            r++;
+
+            String[] cols = {"ID", "Nazwa użytkownika", "Imię", "Nazwisko", "E-mail", "Aktywny", "Role", "Utworzony"};
+            int headerRow = r;
+            Row h = sh.createRow(r++);
             for (int i = 0; i < cols.length; i++) {
-                Cell c = h.createCell(i);
-                c.setCellValue(cols[i]);
-                c.setCellStyle(header);
+                Cell hc = h.createCell(i);
+                hc.setCellValue(cols[i]);
+                hc.setCellStyle(stHead);
             }
+            sh.createFreezePane(0, headerRow + 1);
 
-            int r = 1;
-            List<AppUser> all = service.findAll(null, PageRequest.of(0, Integer.MAX_VALUE)).getContent();
-            for (AppUser u : all) {
-                @SuppressWarnings("unchecked")
-                List<Object[]> rows = (List<Object[]>) reader.createQuery()
-                        .forRevisionsOfEntity(AppUser.class, false, true)
-                        .add(AuditEntity.id().eq(u.getId()))
-                        .add(AuditEntity.revisionProperty("timestamp").ge(fromMs))
-                        .add(AuditEntity.revisionProperty("timestamp").le(toMs))
-                        .addOrder(AuditEntity.revisionNumber().asc())
-                        .getResultList();
-
-                int count = 0;
-                Long firstTs = null, lastTs = null;
-                var matchedRoles = new TreeSet<String>();
-                for (Object[] row : rows) {
-                    AppUser snap = (AppUser) row[0];
-                    AuditRevision rev = (AuditRevision) row[1];
-                    var snapRoles = snap.getRoles() == null ? Set.<String>of() : snap.getRoles().stream().map(Role::getName).collect(Collectors.toSet());
-                    boolean hasAny = roles.stream().anyMatch(snapRoles::contains);
-                    if (hasAny) {
-                        count++;
-                        for (String rn : roles) if (snapRoles.contains(rn)) matchedRoles.add(rn);
-                        if (firstTs == null || rev.getTimestamp() < firstTs) firstTs = rev.getTimestamp();
-                        if (lastTs == null || rev.getTimestamp() > lastTs) lastTs = rev.getTimestamp();
-                    }
-                }
+            for (AppUser u : users) {
                 Row row = sh.createRow(r++);
                 row.createCell(0).setCellValue(u.getId());
                 row.createCell(1).setCellValue(nullSafe(u.getUsername()));
-                row.createCell(2).setCellValue(count > 0);
-                row.createCell(3).setCellValue(count);
-                row.createCell(4).setCellValue(String.join(",", matchedRoles));
-                row.createCell(5).setCellValue(firstTs == null ? "" : AuditService.formatTs(firstTs));
-                row.createCell(6).setCellValue(lastTs == null ? "" : AuditService.formatTs(lastTs));
+                row.createCell(2).setCellValue(nullSafe(u.getFirstName()));
+                row.createCell(3).setCellValue(nullSafe(u.getLastName()));
+                row.createCell(4).setCellValue(nullSafe(u.getEmail()));
+                row.createCell(5).setCellValue(u.isEnabled());
+                String rolesStr = (u.getRoles() == null) ? "" : u.getRoles().stream().map(Role::getName).sorted().collect(Collectors.joining(","));
+                row.createCell(6).setCellValue(rolesStr);
+                Cell cCreated = row.createCell(7);
+                cCreated.setCellValue(java.sql.Date.valueOf(LocalDate.parse(formatCreatedDate(u.getCreatedDate()))));
+                cCreated.setCellStyle(stDate);
             }
             for (int i = 0; i < cols.length; i++) sh.autoSizeColumn(i);
             wb.write(os);
@@ -541,14 +689,15 @@ public class AppUserController {
 
     /**
      * Wyświetla szczegóły rewizji użytkownika.
-     * @param id ID użytkownika
-     * @param rev numer rewizji
+     *
+     * @param id          ID użytkownika
+     * @param rev         numer rewizji
      * @param changedOnly czy ukryć niezmienione atrybuty/role
      */
     @GetMapping("/{id}/revision/{rev}")
     public String userRevisionDetails(@PathVariable Long id,
                                       @PathVariable Long rev,
-                                      @RequestParam(name="changedOnly", defaultValue="false") boolean changedOnly,
+                                      @RequestParam(name = "changedOnly", defaultValue = "false") boolean changedOnly,
                                       Model model) {
         AuditService.RevisionDetail det = auditService.getUserRevisionDetail(id, rev);
         AppUser user = appUserRepository.findById(id).orElseThrow();
@@ -559,62 +708,50 @@ public class AppUserController {
     }
 
     /**
-     * Eksport szczegółów rewizji do PDF.
-     *//*
-    @GetMapping("/{id}/revision/{rev}/export.pdf")
-    public void exportRevisionPdf(@PathVariable Long id,
-                                  @PathVariable Long rev,
-                                  @RequestParam(name="changedOnly", defaultValue="false") boolean changedOnly,
-                                  HttpServletResponse resp) throws Exception {
-        RevisionDetail det = auditService.getUserRevisionDetail(id, rev);
-        resp.setContentType("application/pdf");
-        String filename = URLEncoder.encode("szczegoly-rewizji-"+id+"-"+rev+".pdf", StandardCharsets.UTF_8).replace("+","%20");
-        resp.setHeader("Content-Disposition", "attachment; filename=""+filename+""; filename*=UTF-8''"+filename);
-        com.lowagie.text.Document doc = new Document();
-        com.lowagie.text.pdf.PdfWriter.getInstance(doc, resp.getOutputStream());
-        doc.open();
-        doc.add(new com.lowagie.text.Paragraph("Szczegóły rewizji (ID="+det.revisionId()+")"));
-        com.lowagie.text.pdf.PdfPTable tbl = new com.lowagie.text.pdf.PdfPTable(3);
-        tbl.addCell("Atrybut"); tbl.addCell("Stara wartość"); tbl.addCell("Nowa wartość");
-        for (var a : det.attributes()) { if (changedOnly && !a.changed()) continue; tbl.addCell(a.name()); tbl.addCell(a.oldVal()==null?"":a.oldVal()); tbl.addCell(a.newVal()==null?"":a.newVal()); }
-        doc.add(tbl);
-        // Role (tylko added/removed jeśli changedOnly)
-        java.util.Set<String> oldR = new java.util.TreeSet<>(det.rolesOld());
-        java.util.Set<String> newR = new java.util.TreeSet<>(det.rolesNew());
-        java.util.Set<String> added = new java.util.TreeSet<>(newR); added.removeAll(oldR);
-        java.util.Set<String> removed = new java.util.TreeSet<>(oldR); removed.removeAll(newR);
-        doc.add(new com.lowagie.text.Paragraph("Poprzednie: " + (changedOnly ? String.join(",", removed) : String.join(",", det.rolesOld()))));
-        doc.add(new com.lowagie.text.Paragraph("Bieżące: " + (changedOnly ? String.join(",", added) : String.join(",", det.rolesNew()))));
-        doc.close();
-    }*/
-
-    /**
      * Eksport szczegółów rewizji do XLSX.
      */
     @GetMapping("/{id}/revision/{rev}/export.xlsx")
     public void exportRevisionXlsx(@PathVariable Long id,
                                    @PathVariable Long rev,
-                                   @RequestParam(name="changedOnly", defaultValue="false") boolean changedOnly,
+                                   @RequestParam(name = "changedOnly", defaultValue = "false") boolean changedOnly,
                                    HttpServletResponse resp) throws Exception {
         AuditService.RevisionDetail det = auditService.getUserRevisionDetail(id, rev);
-        String filename = URLEncoder.encode("szczegoly-rewizji-"+id+"-"+rev+".xlsx", StandardCharsets.UTF_8).replace("+","%20");
+        String filename = URLEncoder.encode("szczegoly-rewizji-" + id + "-" + rev + ".xlsx", StandardCharsets.UTF_8).replace("+", "%20");
         resp.setHeader(
                 "Content-Disposition",
                 "attachment; filename=\"" + filename + "\"; filename*=UTF-8''" + filename
         );
         resp.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         try (XSSFWorkbook wb = new XSSFWorkbook(); OutputStream os = resp.getOutputStream()) {
-            var sh = wb.createSheet("Rewizja"); int r=0;
-            var row0 = sh.createRow(r++); row0.createCell(0).setCellValue("Szczegóły rewizji"); row0.createCell(1).setCellValue(det.revisionId());
-            var h = sh.createRow(r++); h.createCell(0).setCellValue("Atrybut"); h.createCell(1).setCellValue("Stara wartość"); h.createCell(2).setCellValue("Nowa wartość");
-            for (var a : det.attributes()) { if (changedOnly && !a.changed()) continue; var rr = sh.createRow(r++); rr.createCell(0).setCellValue(a.name()); rr.createCell(1).setCellValue(a.oldVal()==null?"":a.oldVal()); rr.createCell(2).setCellValue(a.newVal()==null?"":a.newVal()); }
+            var sh = wb.createSheet("Rewizja");
+            int r = 0;
+            var row0 = sh.createRow(r++);
+            row0.createCell(0).setCellValue("Szczegóły rewizji");
+            row0.createCell(1).setCellValue(det.revisionId());
+            var h = sh.createRow(r++);
+            h.createCell(0).setCellValue("Atrybut");
+            h.createCell(1).setCellValue("Stara wartość");
+            h.createCell(2).setCellValue("Nowa wartość");
+            for (var a : det.attributes()) {
+                if (changedOnly && !a.changed()) continue;
+                var rr = sh.createRow(r++);
+                rr.createCell(0).setCellValue(a.name());
+                rr.createCell(1).setCellValue(a.oldVal() == null ? "" : a.oldVal());
+                rr.createCell(2).setCellValue(a.newVal() == null ? "" : a.newVal());
+            }
             java.util.Set<String> oldR = new java.util.TreeSet<>(det.rolesOld());
             java.util.Set<String> newR = new java.util.TreeSet<>(det.rolesNew());
-            java.util.Set<String> added = new java.util.TreeSet<>(newR); added.removeAll(oldR);
-            java.util.Set<String> removed = new java.util.TreeSet<>(oldR); removed.removeAll(newR);
-            var rOld = sh.createRow(r++); rOld.createCell(0).setCellValue("Role (poprzednie)"); rOld.createCell(1).setCellValue(changedOnly?String.join(",", removed):String.join(",", det.rolesOld()));
-            var rNew = sh.createRow(r++); rNew.createCell(0).setCellValue("Role (bieżące)"); rNew.createCell(1).setCellValue(changedOnly?String.join(",", added):String.join(",", det.rolesNew()));
-            for (int i=0;i<3;i++) sh.autoSizeColumn(i);
+            java.util.Set<String> added = new java.util.TreeSet<>(newR);
+            added.removeAll(oldR);
+            java.util.Set<String> removed = new java.util.TreeSet<>(oldR);
+            removed.removeAll(newR);
+            var rOld = sh.createRow(r++);
+            rOld.createCell(0).setCellValue("Role (poprzednie)");
+            rOld.createCell(1).setCellValue(changedOnly ? String.join(",", removed) : String.join(",", det.rolesOld()));
+            var rNew = sh.createRow(r++);
+            rNew.createCell(0).setCellValue("Role (bieżące)");
+            rNew.createCell(1).setCellValue(changedOnly ? String.join(",", added) : String.join(",", det.rolesNew()));
+            for (int i = 0; i < 3; i++) sh.autoSizeColumn(i);
             wb.write(os);
         }
     }

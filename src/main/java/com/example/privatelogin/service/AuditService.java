@@ -16,10 +16,14 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static java.util.stream.Collectors.toCollection;
 
 @Service
 @RequiredArgsConstructor
@@ -175,11 +179,170 @@ public class AuditService {
             String ipAddress,
             String sessionId,
             List<AttrDiff> attributes,
-            List<String> rolesOld, java.util.List<String> rolesNew) {
+            List<String> rolesOld, List<String> rolesNew) {
     }
 
-    ;
+    /**
+     * Wiersz raportu historii ról.
+     */
+    public static record RoleTimelineRow(Long userId, String username, String role,
+                                         Long revTimestamp, boolean present, boolean current, Integer rn) {
+    }
 
+    public List<RoleTimelineRow> buildRolesTimelineAddPreviousRevision(List<Long> userIds,
+                                                                       LocalDateTime fromTs,
+                                                                       LocalDateTime toTs,
+                                                                       List<String> rolesFilter,
+                                                                       List<AppUser> usersOrFilter) {
+        var reader = AuditReaderFactory.get(em);
+        List<RoleTimelineRow> out = new ArrayList<>();
+        List<Integer> revsFiltered = new ArrayList<>();
+
+        // filtr ról jako zbiór (opcjonalny)
+        var filterSet = (rolesFilter == null || rolesFilter.isEmpty())
+                ? null
+                : new HashSet<>(rolesFilter);
+
+        List<Integer> rvnsFilered = new ArrayList<>();
+
+        for (AppUser u : usersOrFilter) {
+
+            // pobierz listę rewizji użytkownika i posortuj
+            List<Number> revs = reader.getRevisions(AppUser.class, u.getId());
+            revs.sort(Comparator.comparingLong(Number::longValue));
+
+            for (int i = 0; i < revs.size(); i++) {
+                Number rn = revs.get(i);
+
+
+                // znacznik czasu rewizji
+                Long ts = reader.getRevisionDate(rn.intValue()).getTime();
+                LocalDateTime t = LocalDateTime.ofInstant(Instant.ofEpochMilli(ts), ZoneId.systemDefault());
+
+                // zakres dat
+                if (t.isBefore(fromTs) || t.isAfter(toTs)) continue;
+
+
+                // bieżący snapshot (w rewizji rn)
+                AppUser snap = reader.find(AppUser.class, u.getId(), rn);
+                rvnsFilered.add(rn.intValue());
+
+                // role "teraz"
+                Set<String> rolesNow = (snap.getRoles() == null)
+                        ? Set.of()
+                        : snap.getRoles().stream()
+                        .map(r -> r.getName())
+                        .collect(toCollection(TreeSet::new));
+
+                // filtr ról
+                Set<String> rolesEffective = (filterSet == null)
+                        ? rolesNow
+                        : rolesNow.stream()
+                        .filter(filterSet::contains)
+                        .collect(toCollection(TreeSet::new));
+
+                // dodaj wiersze dla "teraz"
+                for (String role : rolesEffective) {
+                    out.add(new RoleTimelineRow(u.getId(), u.getUsername(), role, ts, true, true, rn.intValue())); // current=true
+                }
+            } //dodano
+            // koniec pętli dla rvisions dla użytkownika
+            // znajdż najwcześniejszą
+            // --- NOWOŚĆ: poprzedni snapshot (jeśli istnieje) ---
+
+            System.out.println(revs);
+            List<Integer> rnsAll = revs.stream().map(Number::intValue).toList();
+            System.out.println(rnsAll);
+            System.out.println(revsFiltered);
+            int rn= 0;
+
+            // szukaj porzedniej rewizji znajdz i element w kolekcji fitrowanej jeżeli nie istnieje ???????
+            // szukaaj wczesniejszego elementu w kolekcji wszystkich rewizji dla użtkownika
+
+             if (rn > 0) {
+                Number prevRn = revs.get(rn - 1);
+                Long prevTs = reader.getRevisionDate(prevRn.intValue()).getTime(); // czas poprzedniej rewizji
+                AppUser prevSnap = reader.find(AppUser.class, u.getId(), prevRn);
+
+                Set<String> rolesPrev = (prevSnap == null || prevSnap.getRoles() == null)
+                        ? Set.of()
+                        : prevSnap.getRoles().stream()
+                        .map(r -> r.getName())
+                        .collect(toCollection(TreeSet::new));
+
+                Set<String> rolesPrevEffective = (filterSet == null)
+                        ? rolesPrev
+                        : rolesPrev.stream()
+                        .filter(filterSet::contains)
+                        .collect(toCollection(TreeSet::new));
+
+                // dodaj wiersze dla "poprzedniej" rewizji
+                for (String role : rolesPrevEffective) {
+                    out.add(new RoleTimelineRow(u.getId(), u.getUsername(), role, prevTs, false, false, rn)); // current=false
+                }
+
+                // --- (OPCJONALNIE) delta: dodane/usunięte role między prev -> now ---
+                // Użyteczne do wizualizacji zmiany "co się zmieniło" w tej rewizji.
+                    /*Set<String> added = new TreeSet<>(rolesEffective);
+                    added.removeAll(rolesPrevEffective);
+
+                    Set<String> removed = new TreeSet<>(rolesPrevEffective);
+                    removed.removeAll(rolesEffective);
+
+                    for (String role : added) {
+                        out.add(RoleTimelineRow.added(u.getId(), u.getUsername(), role, ts));   // jeśli masz taką fabrykę
+                    }
+                    for (String role : removed) {
+                        out.add(RoleTimelineRow.removed(u.getId(), u.getUsername(), role, ts)); // jeśli masz taką fabrykę
+                    }*/
+            }
+        }
+
+
+        // sort: username, role, date
+        out.sort(Comparator
+                .comparing(RoleTimelineRow::username, Comparator.nullsLast(String::compareTo)).
+                thenComparing(RoleTimelineRow::role).
+                thenComparing(RoleTimelineRow::revTimestamp));
+
+        return out;
+    }
+
+    /**
+     * Buduje raport "czy użytkownik miał rolę" dla listy użytkowników i okresu czasu.
+     * Jeśli rolesFilter jest puste/null — raport dla wszystkich ról.
+     */
+    public List<RoleTimelineRow> buildRolesTimeline(List<Long> userIds,
+                                                    LocalDateTime fromTs,
+                                                    LocalDateTime toTs,
+                                                    List<String> rolesFilter,
+                                                    List<AppUser> usersOrFilter) {
+        var reader = AuditReaderFactory.get(em);
+        List<RoleTimelineRow> out = new ArrayList<>();
+        var filterSet = (rolesFilter == null || rolesFilter.isEmpty()) ? null : new HashSet<>(rolesFilter);
+        for (AppUser u : usersOrFilter) {
+            List<Number> revs = reader.getRevisions(AppUser.class, u.getId());
+            revs.sort(Comparator.comparingLong(Number::longValue));
+            for (Number rn : revs) {
+                Long ts = reader.getRevisionDate(rn.intValue()).getTime();
+                LocalDateTime t = LocalDateTime.ofInstant(Instant.ofEpochMilli(ts), ZoneId.systemDefault());
+                if (t.isBefore(fromTs) || t.isAfter(toTs)) continue;
+                AppUser snap = reader.find(AppUser.class, u.getId(), rn);
+                Set<String> rolesNow = snap.getRoles() == null ? Set.of() : snap.getRoles().stream().map(r -> r.getName()).collect(toCollection(TreeSet::new));
+                Set<String> rolesEffective = filterSet == null ? rolesNow : rolesNow.stream().filter(filterSet::contains).collect(toCollection(TreeSet::new));
+                for (String role : rolesEffective) {
+                    out.add(new RoleTimelineRow(u.getId(), u.getUsername(), role, ts, true, true, rn.intValue()));
+                }
+            }
+        }
+
+        // sort: username, role, date
+        out.sort(Comparator
+                .comparing(RoleTimelineRow::username, Comparator.nullsLast(String::compareTo))
+                .thenComparing(RoleTimelineRow::role)
+                .thenComparing(RoleTimelineRow::revTimestamp));
+        return out;
+    }
 
     /**
      * Buduje szczegóły rewizji użytkownika.
@@ -197,7 +360,7 @@ public class AuditService {
 
         // Poprzednia i następna rewizja
         List<Number> revs = reader.getRevisions(AppUser.class, userId);
-        revs.sort(java.util.Comparator.comparingLong(Number::longValue));
+        revs.sort(Comparator.comparingLong(Number::longValue));
 
         Long prevId = null;
         Long nextId = null;
@@ -242,7 +405,7 @@ public class AuditService {
                 previous == null ? null : String.valueOf(previous.isCredentialsNonExpired()),
                 String.valueOf(current.isCredentialsNonExpired())));
 
-         // Poniższe wstaw tylko jeśli takie pola istnieją w Twojej encji AppUser:
+        // Poniższe wstaw tylko jeśli takie pola istnieją w Twojej encji AppUser:
         diffs.add(diff("Zmiana hasła",
                 previous == null ? null : String.valueOf(previous.getPasswordChangedAt()),
                 String.valueOf(current.getPasswordChangedAt())));
@@ -275,6 +438,36 @@ public class AuditService {
     private AttrDiff diff(String name, String oldV, String newV) {
         boolean ch = !Objects.equals(oldV, newV);
         return new AttrDiff(name, oldV, newV, ch);
+    }
+
+    /**
+     * Ustala zakres czasu zgodnie z regułami.
+     */
+    public static Map.Entry<LocalDateTime, LocalDateTime> resolveRange(LocalDate from, LocalDate to) {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime start, end;
+        if (from == null && to == null) {
+            start = now.minusMonths(3);
+            end = now;
+        } else if (from != null && to == null) {
+            start = from.atStartOfDay();
+            end = now;
+        } else if (from == null && to != null) {
+            end = to.atTime(23, 59, 59);
+            start = end.minusMonths(3);
+        } else {
+            start = from.atStartOfDay();
+            end = to.atTime(23, 59, 59);
+        }
+        return new AbstractMap.SimpleEntry<>(start, end);
+    }
+
+    /**
+     * Format daty do yyyy-MM-dd HH:mm:ss.
+     */
+    public static String fmt(Long ts) {
+        if (ts == null) return "-";
+        return DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").format(LocalDateTime.ofInstant(Instant.ofEpochMilli(ts), ZoneId.systemDefault()));
     }
 
 
