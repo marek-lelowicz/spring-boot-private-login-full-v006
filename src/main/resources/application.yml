@@ -37,5 +37,13 @@ app:
   name: Moduł administracyjny
   version: 3.0.1
 
+  lock:
+    inactive-days: 30
+    scheduler:
+      hour: 9
+      minute: 31
+
+
+
 #spring.h2.console.enabled: true
 #spring.h2.console.path: /h2-console

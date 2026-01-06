@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.history.RevisionRepository;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -44,4 +45,15 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long>, Revisio
     boolean existsByRoleId(@Param("roleId") Long roleId);
 
     List<AppUser> findAllByIdInOrderByUsernameAsc(List<Long> users);
+
+
+    @Query("""
+        select u from AppUser u
+        where u.enabled = true
+          and u.accountNonLocked = true
+          and u.lastLoginAt is not null
+          and u.lastLoginAt <= :cutoff
+    """)
+    List<AppUser> findCandidatesForLock(@Param("cutoff") LocalDate cutoff);
+
 }
