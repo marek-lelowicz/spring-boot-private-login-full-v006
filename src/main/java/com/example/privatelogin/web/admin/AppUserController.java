@@ -11,6 +11,7 @@ import com.example.privatelogin.dto.PageWindow;
 import com.example.privatelogin.mapper.AppUserMapper;
 import com.example.privatelogin.repository.AppUserRepository;
 import com.example.privatelogin.repository.RoleRepository;
+import com.example.privatelogin.service.AdminUserService;
 import com.example.privatelogin.service.AppUserService;
 import com.example.privatelogin.service.AuditService;
 import com.example.privatelogin.service.PasswordService;
@@ -31,10 +32,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.OutputStream;
 import java.net.URLEncoder;
@@ -59,6 +63,7 @@ public class AppUserController {
     private final PasswordService passwordService;
     private final RoleRepository roleRepository;
     private final AuditService auditService;
+    private final AdminUserService adminUserService;
     private static final String EOL = System.lineSeparator();
     private final AppUserRepository appUserRepository;
     @PersistenceContext
@@ -156,6 +161,32 @@ public class AppUserController {
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id) {
         service.delete(id);
+        return "redirect:/admin/users";
+    }
+
+    @GetMapping("/{id}/edit-roles")
+    //@PreAuthorize("hasAnyRole('ADMIN','PRIVILAGE_ADMIN')")
+    public String editRoles (@PathVariable("id") Long id, Model model){
+        AppUser u = adminUserService.getUserOrThrow(id);
+        List<Role> roles = adminUserService.listActiveRoles();
+        model.addAttribute("user", u);
+        model.addAttribute("allRoles", roles);
+        return "admin/users/edit-roles";
+    }
+
+    @PostMapping("/{id}/edit-roles")
+    //@PreAuthorize("hasAnyRole('ADMIN','PRIVILAGE_ADMIN')")
+    public String saveRoles (@PathVariable("id") Long id,
+                             @RequestParam(name = "roles", required = false) List < String > roleNames,
+                             Authentication auth,
+                             RedirectAttributes ra){
+        if (roleNames == null) roleNames = Collections.emptyList();
+        try {
+            adminUserService.updateUserRoles(id, roleNames, auth);
+            ra.addFlashAttribute("message", "Zapisano role uzytkownika.");
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", e.getMessage());
+        }
         return "redirect:/admin/users";
     }
 
