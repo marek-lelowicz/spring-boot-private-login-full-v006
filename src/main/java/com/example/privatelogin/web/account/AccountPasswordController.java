@@ -25,7 +25,7 @@ public class AccountPasswordController {
         model.addAttribute("pageTitle", "Zmiana hasła");
         model.addAttribute("passwordChangeRequest", new PasswordChangeRequest());
         model.addAttribute("breadcrumbs", BreadcrumbsBuilder.accountPassword());
-        return "account/password-change";
+        return "admin/account/password-change";
     }
 
     @PostMapping
@@ -35,6 +35,6 @@ public class AccountPasswordController {
         accountService.changePassword(principal.getUsername(), req.getCurrentPassword(), req.getNewPassword());
         model.addAttribute("successMessage", "Hasło zostało zaktualizowane.");
         model.addAttribute("breadcrumbs", BreadcrumbsBuilder.accountPassword());
-        return "account/password-change";
+        return "admin/account/password-change";
     }
 }

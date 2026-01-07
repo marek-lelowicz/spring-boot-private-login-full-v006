@@ -23,6 +23,8 @@ public class AccountService {
         if (!encoder.matches(currentPassword, user.getPassword())) {
             throw new IllegalArgumentException("Nieprawidłowe obecne hasło");
         }
+
+
         user.setPassword(encoder.encode(newPassword));
         user.setPasswordChangedAt(LocalDate.now());
         users.save(user);

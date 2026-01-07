@@ -11,6 +11,6 @@ public class PasswordChangeRequest {
     private String currentPassword;
 
     @NotBlank
-    @Size(min = 6, max = 128)
+    @Size(min = 3, max = 128)
     private String newPassword;
 }

@@ -1,103 +1,235 @@
 <!DOCTYPE html>
-<html lang="pl" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{fragments/layout}">
+<html lang="pl" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}">
 <head><title>Użytkownik — Formularz</title></head>
 <body>
 <section layout:fragment="content">
-<div class="card shadow-sm">
-  <div class="card-header d-flex justify-content-between align-items-center">
-    <h5 class="mb-0"><i class="bi bi-pencil-square me-2"></i>Użytkownik — Formularz</h5>
-    <a class="btn btn-outline-secondary btn-sm" th:href="@{/admin/users}"><i class="bi bi-arrow-left me-1"></i>Powrót</a>
-  </div>
-  <div class="card-body">
-    <form th:object="${form}" th:action="${isEdit} ? @{/admin/users/{id}/edit(id=${id})} : @{/admin/users}" method="post" class="row g-3 needs-validation" novalidate>
-      <!-- Hiddeny dla nieedytowalnych atrybutów -->
-      <input type="hidden" th:if="${isEdit}" name="accountNonLocked" th:value="${form.accountNonLocked}">
-      <input type="hidden" th:if="${isEdit}" name="accountNonExpired" th:value="${form.accountNonExpired}">
-      <input type="hidden" th:if="${isEdit}" name="credentialsNonExpired" th:value="${form.credentialsNonExpired}">
-      <input type="hidden" th:if="${isEdit}" name="failedLoginAttempts" th:value="${form.failedLoginAttempts}">
-      <input type="hidden" th:if="${isEdit}" name="passwordChangedAt" th:value="${#temporals.format(form.passwordChangedAt, 'yyyy-MM-dd')}">
-      <input type="hidden" th:if="${isEdit}" name="lastLoginAt" th:value="${#temporals.format(form.lastLoginAt, 'yyyy-MM-dd')}">
-
-      <div class="col-md-6">
-        <label class="form-label"><i class="bi bi-person-badge me-1"></i>Nazwa użytkownika</label>
-        <input type="text" th:field="*{username}" class="form-control" required>
-        <div class="text-danger small" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></div>
-      </div>
-
-      <div class="col-md-6">
-        <label class="form-label"><i class="bi bi-envelope me-1"></i>E-mail</label>
-        <input type="email" th:field="*{email}" class="form-control" required>
-        <div class="text-danger small" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
-      </div>
-
-      <div class="col-md-6">
-        <label class="form-label"><i class="bi bi-person me-1"></i>Imię</label>
-        <input type="text" th:field="*{firstName}" class="form-control" required>
-        <div class="text-danger small" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"></div>
-      </div>
-
-      <div class="col-md-6">
-        <label class="form-label"><i class="bi bi-person me-1"></i>Nazwisko</label>
-        <input type="text" th:field="*{lastName}" class="form-control" required>
-        <div class="text-danger small" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></div>
-      </div>
-
-      <div class="col-md-6">
-        <label class="form-label"><i class="bi bi-key me-1"></i>Hasło</label>
-        <div class="input-group">
-          <input type="password" th:field="*{password}" class="form-control" th:placeholder="${isEdit ? 'Pozostaw puste, aby nie zmieniać hasła' : ''}" th:required="${!isEdit}">
-          <button type="button" id="btn-generate" class="btn btn-outline-secondary" title="Generuj hasło">
-            <i class="bi bi-shuffle"></i> Generuj
-          </button>
+    <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="bi bi-pencil-square me-2"></i>Użytkownik — Formularz</h5>
+            <a class="btn btn-outline-secondary btn-sm" th:href="@{/admin/users}"><i class="bi bi-arrow-left me-1"></i>Powrót</a>
         </div>
-        <div class="text-danger small" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
-        <div class="form-text">Hasło generowane po stronie serwera, spełnia wymagania: małe/duże litery, cyfry, znaki specjalne.</div>
-      </div>
+        <div class="card-body">
+            <form th:object="${form}" th:action="${isEdit} ? @{/admin/users/{id}/edit(id=${id})} : @{/admin/users}"
+                  method="post" class="row g-3 needs-validation" novalidate>
+                <!-- Hiddeny dla nieedytowalnych atrybutów -->
+                <input type="hidden" th:if="${isEdit}" name="accountNonLocked" th:value="${form.accountNonLocked}">
+                <input type="hidden" th:if="${isEdit}" name="accountNonExpired" th:value="${form.accountNonExpired}">
+                <input type="hidden" th:if="${isEdit}" name="credentialsNonExpired"
+                       th:value="${form.credentialsNonExpired}">
+                <input type="hidden" th:if="${isEdit}" name="failedLoginAttempts"
+                       th:value="${form.failedLoginAttempts}">
+                <input type="hidden" th:if="${isEdit}" name="passwordChangedAt"
+                       th:value="${#temporals.format(form.passwordChangedAt, 'yyyy-MM-dd')}">
+                <input type="hidden" th:if="${isEdit}" name="lastLoginAt"
+                       th:value="${#temporals.format(form.lastLoginAt, 'yyyy-MM-dd')}">
 
-      <div class="col-md-6">
-        <label class="form-label d-block"><i class="bi bi-toggle-on me-1"></i>Aktywny</label>
-        <div class="form-check form-switch">
-          <input class="form-check-input" type="checkbox" th:field="*{enabled}">
-          <label class="form-check-label" for="enabled">Tak/Nie</label>
+                <div class="col-md-6">
+                    <label class="form-label"><i class="bi bi-person-badge me-1"></i>Nazwa użytkownika</label>
+                    <input type="text" th:field="*{username}" class="form-control" required>
+                    <div class="text-danger small" th:if="${#fields.hasErrors('username')}"
+                         th:errors="*{username}"></div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label"><i class="bi bi-envelope me-1"></i>E-mail</label>
+                    <input type="email" th:field="*{email}" class="form-control" required>
+                    <div class="text-danger small" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label"><i class="bi bi-person me-1"></i>Imię</label>
+                    <input type="text" th:field="*{firstName}" class="form-control" required>
+                    <div class="text-danger small" th:if="${#fields.hasErrors('firstName')}"
+                         th:errors="*{firstName}"></div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label"><i class="bi bi-person me-1"></i>Nazwisko</label>
+                    <input type="text" th:field="*{lastName}" class="form-control" required>
+                    <div class="text-danger small" th:if="${#fields.hasErrors('lastName')}"
+                         th:errors="*{lastName}"></div>
+                </div>
+
+                <!--  <div class="col-md-6">
+                    <label class="form-label"><i class="bi bi-key me-1"></i>Hasło</label>
+                    <div class="input-group">
+                      <input type="password" th:field="*{password}" class="form-control" th:placeholder="${isEdit ? 'Pozostaw puste, aby nie zmieniać hasła' : ''}" th:required="${!isEdit}">
+                      <button type="button" id="btn-generate" class="btn btn-outline-secondary" title="Generuj hasło">
+                        <i class="bi bi-shuffle"></i> Generuj
+                      </button>
+                    </div>
+                    <div class="text-danger small" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
+                    <div class="form-text">Hasło generowane po stronie serwera, spełnia wymagania: małe/duże litery, cyfry, znaki specjalne.</div>
+                  </div>-->
+
+                <!-- Kontrolka edycji hasła -->
+
+                <div class="col-md-6">
+                    <label class="form-label"><i class="bi bi-key me-1"></i>Hasło</label>
+                    <div class="input-group">
+                        <input
+                                id="password"
+                                type="password"
+                                th:field="*{password}"
+                                class="form-control"
+                                th:placeholder="${isEdit ? 'Pozostaw puste, aby nie zmieniać hasła' : ''}"
+                                th:required="${!isEdit}"
+                                autocomplete="new-password"
+                        />
+                        <!-- Przyciski akcji -->
+                        <button type="button" id="btn-generate" class="btn btn-outline-secondary" title="Generuj hasło">
+                            <i class="bi bi-shuffle"></i> Generuj
+                        </button>
+                        <button type="button" id="btn-copy" class="btn btn-outline-secondary" title="Skopiuj hasło"
+                                disabled>
+                            <i class="bi bi-clipboard"></i> Kopiuj
+                        </button>
+                    </div>
+                    <div class="text-danger small" th:if="${#fields.hasErrors('password')}"
+                         th:errors="*{password}"></div>
+                    <div class="form-text">
+                        Hasło generowane po stronie serwera, spełnia wymagania: małe/duże litery, cyfry, znaki
+                        specjalne.
+                    </div>
+                    <!-- Status kopiowania (dla dostępności) -->
+                    <small id="copy-status" class="text-success" aria-live="polite"></small>
+                </div>
+
+
+                <div class="col-md-6">
+                    <label class="form-label d-block"><i class="bi bi-toggle-on me-1"></i>Aktywny</label>
+                    <div class="form-check form-switch">
+                        <input id="enabled" class="form-check-input" type="checkbox" th:field="*{enabled}">
+                        <label class="form-check-label" for="enabled">Tak/Nie</label>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label"><i class="bi bi-collection me-1"></i>Role</label>
+                    <select th:field="*{roleIds}" class="form-select" multiple size="5">
+                        <option th:each="r : ${allRoles}" th:value="${r.id}" th:text="${r.name}"></option>
+                    </select>
+                    <div class="form-text">Przytrzymaj Ctrl lub Shift, aby wybrać wiele ról.</div>
+                </div>
+
+                <div class="col-12 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Zapisz</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/admin/users}"><i class="bi bi-x-lg me-1"></i>Anuluj</a>
+                    <form th:if="${isEdit}" th:action="@{/admin/users/{id}/delete(id=${id})}" method="post"
+                          class="d-inline" onsubmit="return confirm('Usunąć użytkownika?');">
+                        <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Usuń
+                        </button>
+                    </form>
+                </div>
+            </form>
         </div>
-      </div>
+    </div>
+    <!-- Skrypt generowania hasła na backend -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const btn = document.getElementById('btn-generate');
+            const pwdInput = document.querySelector('input[name="password"]');
 
-      <div class="col-12">
-        <label class="form-label"><i class="bi bi-collection me-1"></i>Role</label>
-        <select th:field="*{roleIds}" class="form-select" multiple size="5">
-          <option th:each="r : ${allRoles}" th:value="${r.id}" th:text="${r.name}"></option>
-        </select>
-        <div class="form-text">Przytrzymaj Ctrl lub Shift, aby wybrać wiele ról.</div>
-      </div>
+            if (btn && pwdInput) {
+                btn.addEventListener('click', async function () {
+                    try {
+                        const resp = await fetch('/admin/users/password/generate?length=16');
+                        const text = await resp.text();
+                        pwdInput.value = text;
+                        pwdInput.type = 'text';
+                        updateCopyState();
+                        setTimeout(() => {
+                            pwdInput.type = 'password';
+                        }, 2000);
+                    } catch (e) {
+                        console.error(e);
+                    }
+                });
+            }
 
-      <div class="col-12 d-flex gap-2">
-        <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Zapisz</button>
-        <a class="btn btn-outline-secondary" th:href="@{/admin/users}"><i class="bi bi-x-lg me-1"></i>Anuluj</a>
-        <form th:if="${isEdit}" th:action="@{/admin/users/{id}/delete(id=${id})}" method="post" class="d-inline" onsubmit="return confirm('Usunąć użytkownika?');">
-          <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Usuń</button>
-        </form>
-      </div>
-    </form>
-  </div>
-</div>
+        });
+    </script>
+    <!-- Skrypt koiowania hasła do showka -->
+    <script>
+        const pwdInput = document.getElementById('password');
+        const copyBtn = document.getElementById('btn-copy');
+        const status = document.getElementById('copy-status');
 
-<script>
-  document.addEventListener('DOMContentLoaded', function(){
-    const btn = document.getElementById('btn-generate');
-    const pwdInput = document.querySelector('input[name="password"]');
-    if(btn && pwdInput){
-      btn.addEventListener('click', async function(){
-        try{
-          const resp = await fetch('/admin/users/password/generate?length=16');
-          const text = await resp.text();
-          pwdInput.value = text;
-          pwdInput.type = 'text';
-          setTimeout(()=>{ pwdInput.type = 'password'; }, 2000);
-        }catch(e){ console.error(e); }
-      });
-    }
-  });
-</script>
+        function updateCopyState() {
+            const hasValue = pwdInput.value.trim().length > 0;
+            copyBtn.disabled = !hasValue;
+        }
+
+        // Aktualizuj stan przy wpisywaniu/zmianie
+        pwdInput.addEventListener('change', updateCopyState);
+        // Aktualizuj stan przy wpisywaniu/zmianie
+        pwdInput.addEventListener('input', updateCopyState);
+
+        // Kopiowanie do schowka
+        copyBtn.addEventListener('click', async () => {
+            const text = pwdInput.value;
+            if (!text) return;
+
+            try {
+                // Preferowane, bezpieczniejsze API
+                await navigator.clipboard.writeText(text);
+                showStatus('Hasło skopiowane do schowka ✅');
+            } catch (err) {
+                // Fallback dla starszych przeglądarek / niesecure context
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'absolute';
+                ta.style.left = '-9999px';
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    const ok = document.execCommand('copy');
+                    showStatus(ok ? 'Hasło skopiowane do schowka ✅' : 'Nie udało się skopiować 😕');
+                } finally {
+                    ta.remove();
+                }
+            }
+        });
+
+        function showStatus(msg) {
+            status.textContent = msg;
+            copyBtn.classList.add('copied');
+            setTimeout(() => {
+                status.textContent = '';
+                copyBtn.classList.remove('copied');
+            }, 2500);
+        }
+
+        // Inicjalny stan
+        updateCopyState();
+
+        // (Opcjonalnie) Integracja z generatorem hasła
+        const genBtn = document.getElementById('genPwdBtn');
+        if (genBtn) {
+            genBtn.addEventListener('click', () => {
+                const pwd = generatePassword(16);
+                pwdInput.value = pwd;
+                updateCopyState(); // włącza przycisk Kopiuj
+            });
+        }
+
+        // Prosty generator (preferuje kryptograficzną entropię)
+        function generatePassword(len = 16) {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*()-_=+[]{}';
+            let out = '';
+            const cryptoObj = window.crypto || window.msCrypto;
+            if (cryptoObj?.getRandomValues) {
+                const arr = new Uint32Array(len);
+                cryptoObj.getRandomValues(arr);
+                for (let i = 0; i < len; i++) out += chars[arr[i] % chars.length];
+            } else {
+                for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+            }
+            return out;
+        }
+    </script>
 </section>
 </body>
 </html>
